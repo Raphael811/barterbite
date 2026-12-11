@@ -62,5 +62,35 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+
+    // Saved vendors. Doc id is `${uid}_${shopId}` so hearts can toggle with a
+    // single write and each vendor is saved once.
+    match /favorites/{favoriteId} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && favoriteId == request.auth.uid + '_' + request.resource.data.shopId;
+
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow update: if false;
+    }
+
+    // One review per completed order. Doc id is the order id, and the order is
+    // checked server-side so only the buyer can rate a finished order.
+    match /reviews/{reviewId} {
+      allow read: if true;
+
+      allow create: if signedIn()
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.orderId == reviewId
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && get(/databases/$(database)/documents/orders/$(reviewId)).data.buyerId == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(reviewId)).data.status == 'completed';
+
+      allow update, delete: if false;
+    }
   }
 }

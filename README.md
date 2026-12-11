@@ -9,14 +9,20 @@ for students who would rather swap than buy.
 ## What works today
 
 - Pick your university (18 campuses); the choice is saved in `localStorage`
-- Campus feed with vendor carousel, category chips and search
+- Campus feed with vendor carousel, category chips and a search that covers vendors and products
+- Shareable shop links (`/shop/:shopId`) plus browser back/forward on every page
 - Vendor storefront pages with catalogue, pickup points, delivery fee and WhatsApp link
+- Product detail sheet with quantity selection before adding to the cart
 - Cart limited to one vendor per order (adding from another shop starts a new cart)
-- In-app checkout: pickup point or delivery address, phone/email, cash on delivery or card
+- In-app checkout: pickup point or delivery address, phone/email, order note, cash or card
 - Card payments through Paystack Inline (enabled when a public key is set)
 - Guest checkout via anonymous auth — no account needed to buy
 - Buyer order tracking: placed → accepted → ready → completed, with cancel
 - Seller dashboard: open a shop, add/hide/delete products, manage orders, edit settings
+- Seller insights: today's orders and value, orders needing action, top sellers
+- Saved vendors (favourites) with a "Saved" filter in the feed and a list on the account page
+- Ratings and reviews, writable only by buyers whose order is completed
+- WhatsApp deep links for trade offers and buyer ↔ vendor order chat
 - "Ask to trade" on trade items, which opens a pre-filled WhatsApp chat with the vendor
 - Firestore and Storage security rules under version control
 
@@ -114,30 +120,56 @@ which is fine for a demo but not for production reconciliation.
 | `subtotal`, `deliveryFee`, `total` | number | Naira |
 | `fulfilment` | string | `pickup` or `delivery` |
 | `pickupPoint`, `address` | string \| null | one of the two |
+| `note` | string \| null | buyer instructions for the vendor |
+| `shopWhatsapp` | string \| null | vendor number snapshot for buyer chat |
 | `paymentMethod` | string | `cash` or `paystack` |
 | `paymentStatus` | string | `unpaid` or `paid` |
 | `paymentReference` | string \| null | Paystack reference |
 | `status` | string | `placed`, `accepted`, `ready`, `completed`, `cancelled` |
 | `createdAt`, `updatedAt` | timestamp | server timestamps |
 
+`favorites/{uid}_{shopId}`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `userId` | string | owner of the saved list |
+| `shopId`, `shopName`, `shopImageUrl`, `universityId` | string | vendor snapshot for the account list |
+| `createdAt` | timestamp | server timestamp |
+
+`reviews/{orderId}`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `orderId`, `shopId`, `shopName`, `shopOwnerId` | string | which order/shop is being rated |
+| `buyerId`, `buyerName` | string | reviewer identity |
+| `rating` | number | 1–5 stars |
+| `comment` | string | optional, max 240 chars |
+| `createdAt` | timestamp | server timestamp |
+
+Reviews use the order id as the document id, and the rules require the referenced
+order to belong to the buyer and be `completed` — one review per finished order.
+
 ## Project structure
 
 ```
 src/
-  App.jsx                    providers + view routing + overlays
+  App.jsx                    providers + routes (BrowserRouter) + overlays
   index.js                   React root
   firebase.js                Firebase init, exports auth / db / storage
   components/                Navbar, BottomNav, AuthModal, CartDrawer,
-                             CheckoutSheet, VendorCard, ProductCard, EmptyState, ErrorBanner
+                             CheckoutSheet, ProductSheet, ReviewModal,
+                             VendorCard, ProductCard, EmptyState, ErrorBanner
   contexts/                  CampusContext, CartContext, FirebaseContext
   data/                      universities, categories
-  hooks/                     useAuth, useShops, useProducts, useOrders
-  lib/                       paystack (script loader + inline payment)
+  hooks/                     useAuth, useShops, useProducts, useOrders,
+                             useFavorites, useReviews
+  lib/                       cart, reviews, phone, analytics, paystack
   pages/                     Feed, Shop, Orders, SellerDashboard, Account
   utils/                     firebaseErrors, uploadImage
 firestore.rules
 storage.rules
 firebase.json
+vercel.json                  SPA rewrites so /shop/:id deep links work
 ```
 
 ## Deploying
@@ -153,8 +185,10 @@ Firebase overrides) in the host's environment settings before building.
 - [x] Order lifecycle for buyers and sellers
 - [x] Shop setup, product management and pickup/delivery settings
 - [x] Firestore/Storage security rules under version control
+- [x] Shareable shop links, product detail sheet and saved vendors
+- [x] Ratings and order reviews tied to completed orders
+- [x] Seller insights and WhatsApp buyer ↔ vendor chat
 - [ ] Server-side Paystack verification (Cloud Function webhook)
-- [ ] Ratings and order reviews
 - [ ] Rider/delivery handoff and ETA
 - [ ] Push/SMS notifications for order status
-- [ ] Tests around cart rules, checkout totals and order transitions
+- [ ] Saved addresses and promo codes

@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import EmptyState from '../components/EmptyState';
 import ErrorBanner from '../components/ErrorBanner';
+import ReviewModal from '../components/ReviewModal';
 import { useAuth } from '../hooks/useAuth';
 import { useBuyerOrders, useOrders } from '../hooks/useOrders';
+import { useBuyerReviews } from '../hooks/useReviews';
+import { whatsappLink } from '../lib/phone';
 
 const steps = ['placed', 'accepted', 'ready', 'completed'];
 const stepLabels = {
@@ -23,7 +26,16 @@ const statusTone = {
 const Orders = ({ onOpenAuth, onNavigate }) => {
   const { user } = useAuth();
   const { orders, loading, error } = useBuyerOrders(user);
+  const { reviewByOrderId, error: reviewsError } = useBuyerReviews(user);
   const { updateOrderStatus } = useOrders();
+  const [reviewOrder, setReviewOrder] = useState(null);
+  const [notice, setNotice] = useState(null);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(null), 3200);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   if (!user) {
     return (
@@ -60,6 +72,12 @@ const Orders = ({ onOpenAuth, onNavigate }) => {
       </div>
 
       {error && <ErrorBanner message={error} />}
+      {reviewsError && <ErrorBanner message={reviewsError} />}
+      {notice && (
+        <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
+          {notice}
+        </div>
+      )}
 
       {loading ? (
         <div className="space-y-3">
@@ -87,6 +105,7 @@ const Orders = ({ onOpenAuth, onNavigate }) => {
           {orders.map((order) => {
             const currentStep = steps.indexOf(order.status);
             const cancelled = order.status === 'cancelled';
+            const review = reviewByOrderId[order.id];
 
             return (
               <li key={order.id} className="rounded-2xl border border-gray-100 bg-white p-4 shadow-card">
@@ -155,20 +174,66 @@ const Orders = ({ onOpenAuth, onNavigate }) => {
                   <span className="font-bold text-gray-900">₦{Number(order.total).toLocaleString()}</span>
                 </div>
 
-                {order.status === 'placed' && (
-                  <button
-                    type="button"
-                    onClick={() => updateOrderStatus(order.id, 'cancelled')}
-                    className="mt-2 text-xs font-semibold text-red-600 hover:underline"
-                  >
-                    Cancel order
-                  </button>
+                {order.note && (
+                  <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    📝 {order.note}
+                  </p>
                 )}
+
+                {order.shopWhatsapp && (
+                  <a
+                    href={whatsappLink(
+                      order.shopWhatsapp,
+                      `Hi ${order.shopName}, this is about my BarterBite order (₦${Number(order.total).toLocaleString()}).`
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-2 inline-block text-xs font-semibold text-emerald-700 hover:underline"
+                  >
+                    💬 Chat vendor on WhatsApp
+                  </a>
+                )}
+
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  {order.status === 'placed' ? (
+                    <button
+                      type="button"
+                      onClick={() => updateOrderStatus(order.id, 'cancelled')}
+                      className="text-xs font-semibold text-red-600 hover:underline"
+                    >
+                      Cancel order
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+
+                  {order.status === 'completed' &&
+                    (review ? (
+                      <span className="text-xs font-semibold text-amber-600">
+                        ★ {review.rating}/5 · Thanks for reviewing
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setReviewOrder(order)}
+                        className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 hover:bg-amber-100"
+                      >
+                        ★ Rate this order
+                      </button>
+                    ))}
+                </div>
               </li>
             );
           })}
         </ul>
       )}
+
+      <ReviewModal
+        order={reviewOrder}
+        open={Boolean(reviewOrder)}
+        onClose={() => setReviewOrder(null)}
+        onSubmitted={() => setNotice('Review submitted — thanks for helping other students.')}
+      />
     </main>
   );
 };

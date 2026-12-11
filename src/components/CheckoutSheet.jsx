@@ -22,6 +22,7 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [note, setNote] = useState('');
   const [paymentMethod, setPaymentMethod] = useState(isPaystackConfigured ? 'paystack' : 'cash');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -64,6 +65,7 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
       setEmail(user?.email ?? '');
       setError(null);
       setPlacedOrder(null);
+      setNote('');
     }
   }, [open, user?.email]);
 
@@ -114,6 +116,7 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
         shopId: shop.id,
         shopName: shop.name,
         shopOwnerId: shop.ownerId,
+        shopWhatsapp: shop.whatsapp || null,
         universityId: shop.universityId,
         items: items.map((item) => ({
           productId: item.productId,
@@ -127,6 +130,7 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
         fulfilment,
         pickupPoint: fulfilment === 'pickup' ? pickupPoint : null,
         address: fulfilment === 'delivery' ? address.trim() : null,
+        note: note.trim() || null,
         paymentMethod,
         paymentStatus: 'unpaid',
         paymentReference: paymentMethod === 'paystack' ? reference : null,
@@ -344,6 +348,22 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
                     className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="checkout-note" className="mb-1 block text-sm font-medium text-gray-700">
+                  Note for the vendor (optional)
+                </label>
+                <textarea
+                  id="checkout-note"
+                  rows={2}
+                  maxLength={140}
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  placeholder="Extra pepper, call when you arrive, room number…"
+                  className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                />
+                <p className="mt-1 text-right text-[11px] text-gray-400">{note.length}/140</p>
               </div>
 
               <div>

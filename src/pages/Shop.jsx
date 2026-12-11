@@ -1,19 +1,33 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
-import { db } from '../firebase';
+import { useNavigate, useParams } from 'react-router-dom';
+import ErrorBanner from '../components/ErrorBanner';
 import ProductCard from '../components/ProductCard';
+import ProductSheet from '../components/ProductSheet';
+import { db } from '../firebase';
+import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../contexts/CartContext';
 import { getCategory, productCategories } from '../data/categories';
+import { useFavorites } from '../hooks/useFavorites';
 import { useProducts } from '../hooks/useProducts';
+import { useShopReviews } from '../hooks/useReviews';
+import { averageRating, ratingStars } from '../lib/reviews';
+import { whatsappLink } from '../lib/phone';
 
-const Shop = ({ shopId, onBack }) => {
+const Shop = ({ onOpenAuth }) => {
+  const { shopId } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const { addItem } = useCart();
+  const { favoriteIds, toggleFavorite } = useFavorites(user);
+  const { reviews, error: reviewsError } = useShopReviews(shopId);
   const [shop, setShop] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [category, setCategory] = useState('');
-  const { products } = useProducts(shop?.universityId);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const { products, error: productsError } = useProducts(shop?.universityId);
 
   useEffect(() => {
     let active = true;
@@ -43,7 +57,7 @@ const Shop = ({ shopId, onBack }) => {
 
   useEffect(() => {
     if (!notice) return undefined;
-    const timer = setTimeout(() => setNotice(null), 3000);
+    const timer = setTimeout(() => setNotice(null), 3200);
     return () => clearTimeout(timer);
   }, [notice]);
 
@@ -55,12 +69,15 @@ const Shop = ({ shopId, onBack }) => {
     [products, shopId, category]
   );
 
-  const handleAdd = (product) => {
-    const replaced = addItem(product);
+  const rating = averageRating(reviews);
+  const isSaved = favoriteIds.has(shopId);
+
+  const handleAdd = (product, quantity = 1) => {
+    const replaced = addItem(product, quantity);
     setNotice(
       replaced
         ? `Cart cleared — ${product.shopName} order started. One vendor per order.`
-        : `${product.name} added to cart.`
+        : `${quantity > 1 ? `${quantity} × ` : ''}${product.name} added to cart.`
     );
   };
 
@@ -70,9 +87,36 @@ const Shop = ({ shopId, onBack }) => {
       setNotice('This vendor has not added a WhatsApp number yet.');
       return;
     }
-    const digits = String(whatsapp).replace(/\D/g, '');
     const message = `Hi ${shop.name}, I'd like to trade for ${product.name} on BarterBite.`;
-    window.open(`https://wa.me/${digits}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+    const link = whatsappLink(whatsapp, message);
+    if (link) window.open(link, '_blank', 'noopener');
+  };
+
+  const handleToggleSave = async () => {
+    if (!user) {
+      onOpenAuth();
+      return;
+    }
+    try {
+      const saved = await toggleFavorite(shop);
+      setNotice(saved ? `${shop.name} saved.` : `${shop.name} removed from saved vendors.`);
+    } catch (saveError) {
+      setNotice(saveError.message ?? 'Could not update saved vendors.');
+    }
+  };
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: shop.name, text: `${shop.name} on BarterBite`, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setNotice('Shop link copied — send it to a friend.');
+    } catch {
+      setNotice('Could not share the link from this browser.');
+    }
   };
 
   if (loading) {
@@ -89,7 +133,7 @@ const Shop = ({ shopId, onBack }) => {
         <p className="text-sm text-gray-600">{error ?? 'Shop not found.'}</p>
         <button
           type="button"
-          onClick={onBack}
+          onClick={() => navigate('/')}
           className="mt-4 rounded-xl bg-gray-900 px-4 py-2 text-sm font-semibold text-white"
         >
           Back to feed
@@ -100,8 +144,12 @@ const Shop = ({ shopId, onBack }) => {
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-10 pt-5">
-      <button type="button" onClick={onBack} className="mb-3 text-sm font-semibold text-gray-600 hover:text-gray-900">
-        ← Back
+      <button
+        type="button"
+        onClick={() => navigate('/')}
+        className="mb-3 text-sm font-semibold text-gray-600 hover:text-gray-900"
+      >
+        ← Back to feed
       </button>
 
       <section className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-card">
@@ -120,6 +168,28 @@ const Shop = ({ shopId, onBack }) => {
           >
             {shop.status === 'open' ? 'Open now' : 'Closed'}
           </span>
+
+          <div className="absolute right-3 top-3 flex gap-2">
+            <button
+              type="button"
+              onClick={handleToggleSave}
+              aria-pressed={isSaved}
+              aria-label={isSaved ? 'Remove from saved vendors' : 'Save this vendor'}
+              className={`grid h-9 w-9 place-items-center rounded-full text-sm shadow-sm ring-1 ${
+                isSaved ? 'bg-white text-brand-600 ring-brand-200' : 'bg-white/90 text-gray-500 ring-white/60'
+              }`}
+            >
+              {isSaved ? '❤️' : '🤍'}
+            </button>
+            <button
+              type="button"
+              onClick={handleShare}
+              aria-label="Share this shop"
+              className="grid h-9 w-9 place-items-center rounded-full bg-white/90 text-sm text-gray-600 shadow-sm ring-1 ring-white/60"
+            >
+              🔗
+            </button>
+          </div>
         </div>
 
         <div className="space-y-2 p-5">
@@ -128,6 +198,15 @@ const Shop = ({ shopId, onBack }) => {
             <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-600">
               📍 {shop.universityName}
             </span>
+            {reviews.length > 0 ? (
+              <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700">
+                {ratingStars(rating)} {rating.toFixed(1)} · {reviews.length}
+              </span>
+            ) : (
+              <span className="rounded-full bg-gray-50 px-2.5 py-1 text-[11px] font-medium text-gray-500">
+                New vendor · no reviews yet
+              </span>
+            )}
           </div>
           <p className="text-sm text-gray-600">{shop.description || 'Student vendor on campus.'}</p>
 
@@ -142,7 +221,7 @@ const Shop = ({ shopId, onBack }) => {
             ))}
             {shop.whatsapp && (
               <a
-                href={`https://wa.me/${String(shop.whatsapp).replace(/\D/g, '')}`}
+                href={whatsappLink(shop.whatsapp, `Hi ${shop.name}, I found you on BarterBite.`)}
                 target="_blank"
                 rel="noreferrer"
                 className="rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 ring-1 ring-emerald-200"
@@ -153,6 +232,8 @@ const Shop = ({ shopId, onBack }) => {
           </div>
         </div>
       </section>
+
+      <ErrorBanner message={productsError ?? reviewsError} />
 
       {notice && (
         <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
@@ -206,11 +287,68 @@ const Shop = ({ shopId, onBack }) => {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {shopProducts.map((product) => (
-              <ProductCard key={product.id} product={product} onAdd={handleAdd} onTrade={handleTrade} />
+              <ProductCard
+                key={product.id}
+                product={product}
+                onAdd={handleAdd}
+                onTrade={handleTrade}
+                onOpen={setSelectedProduct}
+              />
             ))}
           </div>
         )}
       </section>
+
+      <section className="mt-8">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-lg font-bold text-gray-900">Student reviews</h2>
+          {reviews.length > 0 && (
+            <span className="text-xs text-gray-500">
+              {rating.toFixed(1)} average from {reviews.length} order{reviews.length === 1 ? '' : 's'}
+            </span>
+          )}
+        </div>
+
+        {reviews.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-gray-300 bg-white/60 px-6 py-8 text-center text-sm text-gray-500">
+            No reviews yet. Buyers can rate a vendor after an order is completed.
+          </div>
+        ) : (
+          <ul className="space-y-2">
+            {reviews.slice(0, 6).map((review) => (
+              <li key={review.id} className="rounded-2xl border border-gray-100 bg-white p-4 shadow-card">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-gray-900">
+                    {review.buyerName || 'Student buyer'}
+                  </span>
+                  <span className="text-xs text-amber-500">{ratingStars(review.rating)}</span>
+                </div>
+                {review.comment && <p className="mt-1 text-sm text-gray-600">{review.comment}</p>}
+                <p className="mt-1 text-[11px] text-gray-400">
+                  {review.createdAt?.toDate
+                    ? review.createdAt.toDate().toLocaleDateString('en-NG', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })
+                    : 'Recently'}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <ProductSheet
+        product={selectedProduct}
+        onClose={() => setSelectedProduct(null)}
+        onAdd={handleAdd}
+        onTrade={handleTrade}
+        onOpenShop={(id) => {
+          setSelectedProduct(null);
+          navigate(`/shop/${id}`);
+        }}
+      />
     </main>
   );
 };

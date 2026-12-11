@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import EmptyState from '../components/EmptyState';
 import ErrorBanner from '../components/ErrorBanner';
 import { useCampus } from '../contexts/CampusContext';
@@ -8,6 +9,8 @@ import { useAuth } from '../hooks/useAuth';
 import { useOrders, useSellerOrders } from '../hooks/useOrders';
 import { useProducts } from '../hooks/useProducts';
 import { useMyShop, useShops } from '../hooks/useShops';
+import { summarizeOrders } from '../lib/analytics';
+import { whatsappLink } from '../lib/phone';
 import { uploadImage } from '../utils/uploadImage';
 
 const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
@@ -326,9 +329,27 @@ const SellerOrders = ({ orders, loading, onStatus }) => (
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="text-sm font-bold text-gray-900">{order.buyerName}</p>
-              <a href={`tel:${order.buyerPhone}`} className="text-xs font-medium text-brand-600">
-                📞 {order.buyerPhone}
-              </a>
+              <div className="flex flex-wrap items-center gap-2">
+                <a href={`tel:${order.buyerPhone}`} className="text-xs font-medium text-brand-600">
+                  📞 {order.buyerPhone}
+                </a>
+                {whatsappLink(
+                  order.buyerPhone,
+                  `Hi ${order.buyerName}, this is ${order.shopName} about your BarterBite order.`
+                ) && (
+                  <a
+                    href={whatsappLink(
+                      order.buyerPhone,
+                      `Hi ${order.buyerName}, this is ${order.shopName} about your BarterBite order.`
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs font-semibold text-emerald-700 hover:underline"
+                  >
+                    💬 WhatsApp
+                  </a>
+                )}
+              </div>
             </div>
             <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-bold uppercase text-gray-700">
               {order.status}
@@ -350,6 +371,10 @@ const SellerOrders = ({ orders, loading, onStatus }) => (
             {order.fulfilment === 'delivery' ? `🛵 Deliver to: ${order.address}` : `📌 Pickup: ${order.pickupPoint}`} ·{' '}
             {order.paymentStatus === 'paid' ? 'Paid' : 'Pay on ' + (order.fulfilment === 'delivery' ? 'delivery' : 'pickup')}
           </p>
+
+          {order.note && (
+            <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">📝 {order.note}</p>
+          )}
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-gray-900">{naira(order.total)}</span>
@@ -469,6 +494,7 @@ const ShopSettings = ({ shop, onSave }) => {
 };
 
 const SellerDashboard = ({ onOpenAuth }) => {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { universityId } = useCampus();
   const { createShop, updateShop } = useShops(universityId);
@@ -500,6 +526,8 @@ const SellerDashboard = ({ onOpenAuth }) => {
     () => products.filter((product) => product.shopId === shop?.id),
     [products, shop?.id]
   );
+
+  const insights = useMemo(() => summarizeOrders(orders), [orders]);
 
   if (!user) {
     return (
@@ -584,23 +612,33 @@ const SellerDashboard = ({ onOpenAuth }) => {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => updateShop(shop.id, { status: shop.status === 'open' ? 'closed' : 'open' })}
-          className={`rounded-xl px-4 py-2 text-xs font-bold ${
-            shop.status === 'open'
-              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-              : 'bg-gray-100 text-gray-600 ring-1 ring-gray-200'
-          }`}
-        >
-          {shop.status === 'open' ? 'Open · tap to close' : 'Closed · tap to open'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate(`/shop/${shop.id}`)}
+            className="rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+          >
+            View shop
+          </button>
+          <button
+            type="button"
+            onClick={() => updateShop(shop.id, { status: shop.status === 'open' ? 'closed' : 'open' })}
+            className={`rounded-xl px-4 py-2 text-xs font-bold ${
+              shop.status === 'open'
+                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                : 'bg-gray-100 text-gray-600 ring-1 ring-gray-200'
+            }`}
+          >
+            {shop.status === 'open' ? 'Open · tap to close' : 'Closed · tap to open'}
+          </button>
+        </div>
       </header>
 
       <div className="mt-4 flex gap-2">
         {[
           { id: 'products', label: `Products (${shopProducts.length})` },
           { id: 'orders', label: `Orders (${orders.length})` },
+          { id: 'insights', label: 'Insights' },
           { id: 'settings', label: 'Settings' },
         ].map((entry) => (
           <button
@@ -669,6 +707,48 @@ const SellerDashboard = ({ onOpenAuth }) => {
 
         {tab === 'orders' && (
           <SellerOrders orders={orders} loading={ordersLoading} onStatus={updateOrderStatus} />
+        )}
+
+        {tab === 'insights' && (
+          <section className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { label: 'Orders today', value: insights.todayOrders },
+                { label: 'Value today', value: naira(insights.todayValue) },
+                { label: 'Needs action', value: insights.pending },
+                { label: 'Completed', value: insights.completed },
+              ].map((stat) => (
+                <div key={stat.label} className="rounded-2xl border border-gray-100 bg-white p-4 shadow-card">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{stat.label}</p>
+                  <p className="mt-1 text-lg font-extrabold text-gray-900">{stat.value}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-card">
+              <h3 className="text-sm font-bold text-gray-900">Top sellers</h3>
+              {insights.topProducts.length === 0 ? (
+                <p className="mt-2 text-xs text-gray-500">No sales yet. Share your shop link to get your first order.</p>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {insights.topProducts.map((product, index) => (
+                    <li key={product.name} className="flex items-center gap-3">
+                      <span className="grid h-6 w-6 place-items-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">
+                        {index + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-gray-700">{product.name}</span>
+                      <span className="text-xs font-semibold text-gray-500">{product.qty} sold</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-brand-100 bg-brand-50 p-4 text-xs text-brand-800">
+              Tip: keep your pickup points and delivery fee current — students filter vendors by how
+              fast they can collect an order.
+            </div>
+          </section>
         )}
 
         {tab === 'settings' && <ShopSettings shop={shop} onSave={(patch) => updateShop(shop.id, patch)} />}

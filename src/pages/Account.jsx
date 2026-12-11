@@ -1,9 +1,13 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useCampus } from '../contexts/CampusContext';
 import { useAuth } from '../hooks/useAuth';
+import { useFavorites } from '../hooks/useFavorites';
 
-const Account = ({ onOpenAuth, onNavigate }) => {
+const Account = ({ onOpenAuth }) => {
+  const navigate = useNavigate();
   const { user, signOutUser } = useAuth();
+  const { favorites, loading: favoritesLoading, error: favoritesError } = useFavorites(user);
   const { universityId, university, universities, setUniversityId } = useCampus();
 
   return (
@@ -62,17 +66,66 @@ const Account = ({ onOpenAuth, onNavigate }) => {
         </select>
       </section>
 
+      {user && (
+        <section className="mt-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-card">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold text-gray-900">Saved vendors</h2>
+            <span className="text-xs text-gray-500">{favorites.length}</span>
+          </div>
+
+          {favoritesError ? (
+            <p className="mt-2 text-xs text-red-600">{favoritesError}</p>
+          ) : favoritesLoading ? (
+            <div className="mt-3 h-12 animate-pulse rounded-xl bg-gray-100" />
+          ) : favorites.length === 0 ? (
+            <p className="mt-2 text-xs text-gray-500">
+              Tap the heart on a vendor in the feed and it will show up here.
+            </p>
+          ) : (
+            <ul className="mt-2 divide-y divide-gray-100">
+              {favorites.map((favorite) => (
+                <li key={favorite.id}>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/shop/${favorite.shopId}`)}
+                    className="flex w-full items-center gap-2 py-2.5 text-left"
+                  >
+                    <div className="h-9 w-9 overflow-hidden rounded-lg bg-gray-100">
+                      {favorite.shopImageUrl ? (
+                        <img
+                          src={favorite.shopImageUrl}
+                          alt={favorite.shopName}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="grid h-full place-items-center text-sm" aria-hidden="true">
+                          🏪
+                        </div>
+                      )}
+                    </div>
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-800">
+                      {favorite.shopName}
+                    </span>
+                    <span className="text-gray-300">→</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
       <section className="mt-4 divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-card">
         <button
           type="button"
-          onClick={() => onNavigate({ name: 'orders' })}
+          onClick={() => navigate('/orders')}
           className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-semibold text-gray-800 hover:bg-gray-50"
         >
           🧾 My orders <span className="text-gray-400">→</span>
         </button>
         <button
           type="button"
-          onClick={() => onNavigate({ name: 'seller' })}
+          onClick={() => navigate('/sell')}
           className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-semibold text-gray-800 hover:bg-gray-50"
         >
           🏪 Seller dashboard <span className="text-gray-400">→</span>
@@ -88,9 +141,7 @@ const Account = ({ onOpenAuth, onNavigate }) => {
         )}
       </section>
 
-      <p className="mt-6 text-center text-xs text-gray-400">
-        BarterBite · built for Nigerian campuses
-      </p>
+      <p className="mt-6 text-center text-xs text-gray-400">BarterBite · built for Nigerian campuses</p>
     </main>
   );
 };

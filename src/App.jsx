@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import AuthModal from './components/AuthModal';
 import BottomNav from './components/BottomNav';
 import CartDrawer from './components/CartDrawer';
@@ -13,33 +14,57 @@ import Orders from './pages/Orders';
 import SellerDashboard from './pages/SellerDashboard';
 import Shop from './pages/Shop';
 
+const NAV_PATHS = {
+  feed: '/',
+  orders: '/orders',
+  seller: '/sell',
+  account: '/account',
+};
+
 const Shell = () => {
-  const [view, setView] = useState({ name: 'feed' });
+  const navigate = useNavigate();
+  const location = useLocation();
   const [authOpen, setAuthOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
 
-  const navigate = useCallback((next) => {
-    setView(next);
+  useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [location.pathname]);
 
-  const openShop = useCallback(
-    (shopId) => {
-      navigate({ name: 'shop', shopId });
+  const go = useCallback(
+    (target) => {
+      if (target.name === 'shop') {
+        navigate(`/shop/${target.shopId}`);
+        return;
+      }
+      navigate(NAV_PATHS[target.name] ?? '/');
     },
     [navigate]
   );
 
+  const active = location.pathname.startsWith('/shop')
+    ? 'feed'
+    : location.pathname.startsWith('/orders')
+      ? 'orders'
+      : location.pathname.startsWith('/sell')
+        ? 'seller'
+        : location.pathname.startsWith('/account')
+          ? 'account'
+          : 'feed';
+
   return (
     <div className="min-h-screen bg-gray-50 pb-16 text-gray-900 lg:pb-0">
-      <Navbar onOpenCart={() => setCartOpen(true)} onOpenAuth={() => setAuthOpen(true)} onNavigate={navigate} />
+      <Navbar onOpenCart={() => setCartOpen(true)} onOpenAuth={() => setAuthOpen(true)} onNavigate={go} />
 
-      {view.name === 'feed' && <Feed onNavigate={navigate} onOpenShop={openShop} />}
-      {view.name === 'shop' && <Shop shopId={view.shopId} onBack={() => navigate({ name: 'feed' })} />}
-      {view.name === 'orders' && <Orders onOpenAuth={() => setAuthOpen(true)} onNavigate={navigate} />}
-      {view.name === 'seller' && <SellerDashboard onOpenAuth={() => setAuthOpen(true)} />}
-      {view.name === 'account' && <Account onOpenAuth={() => setAuthOpen(true)} onNavigate={navigate} />}
+      <Routes>
+        <Route path="/" element={<Feed onOpenAuth={() => setAuthOpen(true)} />} />
+        <Route path="/shop/:shopId" element={<Shop onOpenAuth={() => setAuthOpen(true)} />} />
+        <Route path="/orders" element={<Orders onOpenAuth={() => setAuthOpen(true)} />} />
+        <Route path="/sell" element={<SellerDashboard onOpenAuth={() => setAuthOpen(true)} />} />
+        <Route path="/account" element={<Account onOpenAuth={() => setAuthOpen(true)} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
 
       <footer className="hidden border-t border-gray-200 bg-white lg:block">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-6 text-xs text-gray-500">
@@ -48,7 +73,7 @@ const Shell = () => {
         </div>
       </footer>
 
-      <BottomNav active={view.name} onNavigate={navigate} />
+      <BottomNav active={active} onNavigate={go} />
 
       <CartDrawer
         open={cartOpen}
@@ -62,7 +87,7 @@ const Shell = () => {
       <CheckoutSheet
         open={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
-        onViewOrders={() => navigate({ name: 'orders' })}
+        onViewOrders={() => navigate('/orders')}
       />
 
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
@@ -74,7 +99,9 @@ const App = () => (
   <FirebaseProvider>
     <CampusProvider>
       <CartProvider>
-        <Shell />
+        <BrowserRouter>
+          <Shell />
+        </BrowserRouter>
       </CartProvider>
     </CampusProvider>
   </FirebaseProvider>

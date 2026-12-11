@@ -1,28 +1,38 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import ProductCard from '../components/ProductCard';
-import VendorCard from '../components/VendorCard';
+import { useNavigate } from 'react-router-dom';
 import ErrorBanner from '../components/ErrorBanner';
+import ProductCard from '../components/ProductCard';
+import ProductSheet from '../components/ProductSheet';
+import VendorCard from '../components/VendorCard';
 import { useCampus } from '../contexts/CampusContext';
 import { useCart } from '../contexts/CartContext';
 import { productCategories } from '../data/categories';
-import { getUniversity, universities } from '../data/universities';
+import { universities } from '../data/universities';
+import { useAuth } from '../hooks/useAuth';
+import { useFavorites } from '../hooks/useFavorites';
+import { whatsappLink } from '../lib/phone';
 import { useProducts } from '../hooks/useProducts';
 import { useShops } from '../hooks/useShops';
 
 const popularCampuses = ['unilag', 'ui', 'oau', 'unn', 'uniben', 'uniport'];
 
-const Feed = ({ onNavigate, onOpenShop }) => {
-  const { universityId, university, setUniversityId } = useCampus();
+const Feed = ({ onOpenAuth }) => {
+  const navigate = useNavigate();
+  const { universityId, university, universities: allCampuses, setUniversityId } = useCampus();
+  const { user } = useAuth();
   const { addItem } = useCart();
   const { shops, loading: shopsLoading, error: shopsError } = useShops(universityId);
   const { products, loading: productsLoading, error: productsError } = useProducts(universityId);
+  const { favoriteIds, toggleFavorite } = useFavorites(user);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
   const [notice, setNotice] = useState(null);
 
   useEffect(() => {
     if (!notice) return undefined;
-    const timer = setTimeout(() => setNotice(null), 3000);
+    const timer = setTimeout(() => setNotice(null), 3200);
     return () => clearTimeout(timer);
   }, [notice]);
 
@@ -40,12 +50,24 @@ const Feed = ({ onNavigate, onOpenShop }) => {
     });
   }, [products, category, search]);
 
-  const handleAdd = (product) => {
-    const replaced = addItem(product);
+  const visibleShops = useMemo(() => {
+    const text = search.trim().toLowerCase();
+
+    return shops.filter((shop) => {
+      if (savedOnly && !favoriteIds.has(shop.id)) return false;
+      if (!text) return true;
+      return [shop.name, shop.description].filter(Boolean).join(' ').toLowerCase().includes(text);
+    });
+  }, [shops, savedOnly, favoriteIds, search]);
+
+  const openShop = (shopId) => navigate(`/shop/${shopId}`);
+
+  const handleAdd = (product, quantity = 1) => {
+    const replaced = addItem(product, quantity);
     setNotice(
       replaced
         ? `Cart cleared — ${product.shopName} order started. One vendor per order.`
-        : `${product.name} added to cart.`
+        : `${quantity > 1 ? `${quantity} × ` : ''}${product.name} added to cart.`
     );
   };
 
@@ -54,9 +76,22 @@ const Feed = ({ onNavigate, onOpenShop }) => {
       setNotice(`${product.shopName} has not added a WhatsApp number yet.`);
       return;
     }
-    const digits = String(product.shopWhatsapp).replace(/\D/g, '');
     const message = `Hi ${product.shopName}, I'd like to trade for ${product.name} on BarterBite.`;
-    window.open(`https://wa.me/${digits}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+    const link = whatsappLink(product.shopWhatsapp, message);
+    if (link) window.open(link, '_blank', 'noopener');
+  };
+
+  const handleToggleSave = async (shop) => {
+    if (!user) {
+      onOpenAuth();
+      return;
+    }
+    try {
+      const saved = await toggleFavorite(shop);
+      setNotice(saved ? `${shop.name} saved to your vendors.` : `${shop.name} removed from saved vendors.`);
+    } catch (saveError) {
+      setNotice(saveError.message ?? 'Could not update saved vendors.');
+    }
   };
 
   if (!universityId) {
@@ -83,7 +118,7 @@ const Feed = ({ onNavigate, onOpenShop }) => {
                 className="w-full rounded-xl border-0 px-3 py-3 text-sm text-gray-900 focus:ring-2 focus:ring-white/60"
               >
                 <option value="">Select university</option>
-                {universities.map((option) => (
+                {allCampuses.map((option) => (
                   <option key={option.id} value={option.id}>
                     {option.name}
                   </option>
@@ -95,7 +130,7 @@ const Feed = ({ onNavigate, onOpenShop }) => {
 
         <div className="mt-4 flex flex-wrap gap-2">
           {popularCampuses.map((id) => {
-            const option = getUniversity(id);
+            const option = universities.find((entry) => entry.id === id);
             return (
               <button
                 key={id}
@@ -171,15 +206,27 @@ const Feed = ({ onNavigate, onOpenShop }) => {
       </div>
 
       <section className="mt-6">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-gray-900">Vendors on campus</h2>
-          <button
-            type="button"
-            onClick={() => onNavigate({ name: 'seller' })}
-            className="text-xs font-semibold text-brand-600 hover:underline"
-          >
-            Open your own shop →
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSavedOnly((current) => !current)}
+              aria-pressed={savedOnly}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${
+                savedOnly ? 'bg-brand-500 text-white ring-brand-500' : 'bg-white text-gray-600 ring-gray-200'
+              }`}
+            >
+              ❤️ Saved{favoriteIds.size > 0 ? ` (${favoriteIds.size})` : ''}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/sell')}
+              className="hidden text-xs font-semibold text-brand-600 hover:underline sm:inline"
+            >
+              Open your own shop →
+            </button>
+          </div>
         </div>
 
         {shopsLoading ? (
@@ -188,26 +235,58 @@ const Feed = ({ onNavigate, onOpenShop }) => {
               <div key={index} className="h-44 min-w-[15rem] animate-pulse rounded-2xl bg-white" />
             ))}
           </div>
-        ) : shops.length === 0 ? (
+        ) : visibleShops.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white/60 px-6 py-8 text-center">
-            <p className="text-sm font-semibold text-gray-800">No vendors on {university.short} yet</p>
-            <p className="mt-1 text-xs text-gray-500">Be the first — open a shop and start selling today.</p>
-            <button
-              type="button"
-              onClick={() => onNavigate({ name: 'seller' })}
-              className="mt-3 rounded-xl bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600"
-            >
-              Open a shop
-            </button>
+            {savedOnly ? (
+              <>
+                <p className="text-sm font-semibold text-gray-800">
+                  {favoriteIds.size === 0 ? 'No saved vendors yet' : 'No saved vendors on this campus'}
+                </p>
+                <p className="mt-1 text-xs text-gray-500">Tap the heart on a vendor to keep it handy.</p>
+                <button
+                  type="button"
+                  onClick={() => setSavedOnly(false)}
+                  className="mt-3 rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  Show all vendors
+                </button>
+              </>
+            ) : search ? (
+              <>
+                <p className="text-sm font-semibold text-gray-800">No vendors match “{search}”</p>
+                <p className="mt-1 text-xs text-gray-500">Try the product search below, or clear the search.</p>
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="mt-3 rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  Clear search
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="text-sm font-semibold text-gray-800">No vendors on {university.short} yet</p>
+                <p className="mt-1 text-xs text-gray-500">Be the first — open a shop and start selling today.</p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/sell')}
+                  className="mt-3 rounded-xl bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600"
+                >
+                  Open a shop
+                </button>
+              </>
+            )}
           </div>
         ) : (
           <div className="flex gap-3 overflow-x-auto pb-2">
-            {shops.map((shop) => (
+            {visibleShops.map((shop) => (
               <VendorCard
                 key={shop.id}
                 shop={shop}
                 university={university}
-                onOpen={() => onOpenShop(shop.id)}
+                onOpen={() => openShop(shop.id)}
+                isSaved={favoriteIds.has(shop.id)}
+                onToggleSave={() => handleToggleSave(shop)}
               />
             ))}
           </div>
@@ -241,11 +320,25 @@ const Feed = ({ onNavigate, onOpenShop }) => {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {visibleProducts.map((product) => (
-              <ProductCard key={product.id} product={product} onAdd={handleAdd} onTrade={handleTrade} />
+              <ProductCard
+                key={product.id}
+                product={product}
+                onAdd={handleAdd}
+                onTrade={handleTrade}
+                onOpen={setSelectedProduct}
+              />
             ))}
           </div>
         )}
       </section>
+
+      <ProductSheet
+        product={selectedProduct}
+        onClose={() => setSelectedProduct(null)}
+        onAdd={handleAdd}
+        onTrade={handleTrade}
+        onOpenShop={openShop}
+      />
     </main>
   );
 };
