@@ -1,4 +1,4 @@
-import { addToCart, cartTotals, emptyCart, setItemQuantity } from './cart';
+import { addToCart, cartProductsFromOrder, cartTotals, emptyCart, setItemQuantity } from './cart';
 
 const jollof = {
   id: 'p1',
@@ -99,5 +99,34 @@ describe('cartTotals', () => {
 
   it('handles an empty cart', () => {
     expect(cartTotals(emptyCart)).toEqual({ subtotal: 0, count: 0 });
+  });
+});
+
+describe('cartProductsFromOrder', () => {
+  it('turns order lines into cart products with their quantities', () => {
+    const products = cartProductsFromOrder({
+      shopId: 's1',
+      shopName: "Tola's Kitchen",
+      universityId: 'unilag',
+      items: [
+        { productId: 'p1', name: 'Jollof Rice', price: 2500, qty: 2 },
+        { productId: 'p2', name: 'Chapman', price: 800, qty: 1 },
+      ],
+    });
+
+    expect(products).toHaveLength(2);
+    expect(products[0]).toMatchObject({
+      id: 'p1',
+      name: 'Jollof Rice',
+      price: 2500,
+      qty: 2,
+      shopId: 's1',
+      shopName: "Tola's Kitchen",
+      universityId: 'unilag',
+    });
+  });
+
+  it('handles an order without items', () => {
+    expect(cartProductsFromOrder()).toEqual([]);
   });
 });

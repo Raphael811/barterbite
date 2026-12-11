@@ -3,7 +3,7 @@ import { categoryEmoji } from '../data/categories';
 
 const currency = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
-const ProductCard = ({ product, onAdd, onTrade, onOpen }) => {
+const ProductCard = ({ product, onAdd, onTrade, onOpen, orderingDisabled = false }) => {
   const isTrade = product.kind === 'trade';
   const unavailable = product.available === false;
 
@@ -61,11 +61,11 @@ const ProductCard = ({ product, onAdd, onTrade, onOpen }) => {
           <button
             type="button"
             onClick={() => onAdd(product)}
-            disabled={unavailable}
+            disabled={unavailable || orderingDisabled}
             className="rounded-lg bg-brand-500 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-brand-600 disabled:opacity-60"
-            aria-label={`Add ${product.name} to cart`}
+            aria-label={orderingDisabled ? `${product.shopName} is closed` : `Add ${product.name} to cart`}
           >
-            + Add
+            {orderingDisabled ? 'Closed' : '+ Add'}
           </button>
         )}
       </div>

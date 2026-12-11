@@ -18,6 +18,10 @@ for students who would rather swap than buy.
 - Card payments through Paystack Inline (enabled when a public key is set)
 - Guest checkout via anonymous auth — no account needed to buy
 - Buyer order tracking: placed → accepted → ready → completed, with cancel
+- One-tap reorder from any past order, and saved phone/delivery details
+- Prep-time estimates shown on the shop page, checkout and live orders
+- Vendor promo codes with a percentage discount applied at checkout
+- Closed shops can be browsed and filled into a cart, but not checked out
 - Seller dashboard: open a shop, add/hide/delete products, manage orders, edit settings
 - Seller insights: today's orders and value, orders needing action, top sellers
 - Saved vendors (favourites) with a "Saved" filter in the feed and a list on the account page
@@ -91,6 +95,9 @@ which is fine for a demo but not for production reconciliation.
 | `universityId`, `universityName` | string | from `src/data/universities.js` |
 | `pickupPoints` | string[] | campus landmarks for pickup orders |
 | `deliveryFee` | number | Naira, `0` means pickup only |
+| `prepTime` | number | minutes the vendor needs to get an order ready |
+| `promoCode` | string \| null | optional code buyers enter at checkout |
+| `promoPercent` | number | 0–100 off the item subtotal when the code matches |
 | `whatsapp` | string \| null | used by the trade flow |
 | `imageUrl` | string \| null | Storage download URL |
 | `status` | string | `open` or `closed` |
@@ -118,6 +125,8 @@ which is fine for a demo but not for production reconciliation.
 | `shopId`, `shopName`, `shopOwnerId`, `universityId` | string | vendor snapshot |
 | `items` | array | `{ productId, name, price, qty }` |
 | `subtotal`, `deliveryFee`, `total` | number | Naira |
+| `discount`, `promoCode` | number, string \| null | promo applied at checkout |
+| `prepTime` | number | vendor prep-time snapshot in minutes |
 | `fulfilment` | string | `pickup` or `delivery` |
 | `pickupPoint`, `address` | string \| null | one of the two |
 | `note` | string \| null | buyer instructions for the vendor |
@@ -163,7 +172,8 @@ src/
   data/                      universities, categories
   hooks/                     useAuth, useShops, useProducts, useOrders,
                              useFavorites, useReviews
-  lib/                       cart, reviews, phone, analytics, paystack
+  lib/                       cart, reviews, phone, analytics, eta, promo,
+                             checkoutPrefs, paystack
   pages/                     Feed, Shop, Orders, SellerDashboard, Account
   utils/                     firebaseErrors, uploadImage
 firestore.rules
@@ -188,7 +198,8 @@ Firebase overrides) in the host's environment settings before building.
 - [x] Shareable shop links, product detail sheet and saved vendors
 - [x] Ratings and order reviews tied to completed orders
 - [x] Seller insights and WhatsApp buyer ↔ vendor chat
+- [x] Reorder, saved checkout details, prep-time ETAs and promo codes
 - [ ] Server-side Paystack verification (Cloud Function webhook)
-- [ ] Rider/delivery handoff and ETA
+- [ ] Rider/delivery handoff and live rider tracking
 - [ ] Push/SMS notifications for order status
-- [ ] Saved addresses and promo codes
+- [ ] Address book with multiple saved delivery addresses

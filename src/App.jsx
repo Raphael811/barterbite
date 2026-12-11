@@ -60,7 +60,7 @@ const Shell = () => {
       <Routes>
         <Route path="/" element={<Feed onOpenAuth={() => setAuthOpen(true)} />} />
         <Route path="/shop/:shopId" element={<Shop onOpenAuth={() => setAuthOpen(true)} />} />
-        <Route path="/orders" element={<Orders onOpenAuth={() => setAuthOpen(true)} />} />
+        <Route path="/orders" element={<Orders onOpenAuth={() => setAuthOpen(true)} onOpenCart={() => setCartOpen(true)} />} />
         <Route path="/sell" element={<SellerDashboard onOpenAuth={() => setAuthOpen(true)} />} />
         <Route path="/account" element={<Account onOpenAuth={() => setAuthOpen(true)} />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -4,7 +4,10 @@ import { db } from '../firebase';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../hooks/useAuth';
 import { useOrders } from '../hooks/useOrders';
+import { readCheckoutPrefs, saveCheckoutPrefs } from '../lib/checkoutPrefs';
+import { prepTimeLabel } from '../lib/eta';
 import { isPaystackConfigured, makeReference, payWithPaystack } from '../lib/paystack';
+import { normalizePromoCode, promoDiscount } from '../lib/promo';
 import ErrorBanner from './ErrorBanner';
 
 const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
@@ -23,6 +26,9 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState('');
+  const [promoError, setPromoError] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState(isPaystackConfigured ? 'paystack' : 'cash');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -62,21 +68,57 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
 
   useEffect(() => {
     if (open) {
+      const prefs = readCheckoutPrefs();
       setEmail(user?.email ?? '');
+      setPhone((current) => current || prefs.phone);
+      setAddress((current) => current || prefs.address);
       setError(null);
       setPlacedOrder(null);
       setNote('');
+      setPromoInput('');
+      setAppliedPromo('');
+      setPromoError(null);
     }
   }, [open, user?.email]);
 
   if (!open) return null;
 
   const deliveryFee = fulfilment === 'delivery' ? Number(shop?.deliveryFee) || 0 : 0;
-  const total = subtotal + deliveryFee;
+  const discount = promoDiscount({
+    subtotal,
+    code: appliedPromo,
+    shopCode: shop?.promoCode,
+    percent: shop?.promoPercent,
+  });
+  const total = Math.max(0, subtotal + deliveryFee - discount);
+
+  const applyPromo = () => {
+    const code = normalizePromoCode(promoInput);
+    if (!code) {
+      setPromoError('Enter a promo code.');
+      return;
+    }
+    if (
+      promoDiscount({ subtotal, code, shopCode: shop?.promoCode, percent: shop?.promoPercent }) <= 0
+    ) {
+      setPromoError('That code is not valid for this vendor.');
+      return;
+    }
+    setAppliedPromo(code);
+    setPromoInput(code);
+    setPromoError(null);
+  };
+
+  const removePromo = () => {
+    setAppliedPromo('');
+    setPromoInput('');
+    setPromoError(null);
+  };
 
   const validate = () => {
     if (shopLoading) return 'Still loading shop details — try again in a moment.';
     if (shopError || !shop) return shopError ?? 'This shop is no longer available.';
+    if (shop.status !== 'open') return `${shop.name} is closed right now. Try again when they open.`;
     if (items.length === 0) return 'Your cart is empty.';
     if (!phone.trim() || phone.replace(/\D/g, '').length < 10) return 'Enter a phone number the seller can call.';
     if (fulfilment === 'pickup' && !pickupPoint) return 'Choose a pickup point.';
@@ -126,7 +168,10 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
         })),
         subtotal,
         deliveryFee,
+        discount: discount > 0 ? discount : 0,
+        promoCode: discount > 0 ? normalizePromoCode(appliedPromo) : null,
         total,
+        prepTime: Number(shop.prepTime) || 0,
         fulfilment,
         pickupPoint: fulfilment === 'pickup' ? pickupPoint : null,
         address: fulfilment === 'delivery' ? address.trim() : null,
@@ -157,6 +202,7 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
       }
 
       clearCart();
+      saveCheckoutPrefs({ phone: phone.trim(), address: address.trim() });
       setPlacedOrder({ id: orderId, total, paymentMethod, reference: paymentMethod === 'paystack' ? reference : null });
     } catch (placeError) {
       setError(placeError.message ?? 'Could not place the order.');
@@ -177,6 +223,9 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
             <p className="mt-1 text-sm text-gray-600">
               {shop?.name} has been notified. Total {naira(placedOrder.total)} ·{' '}
               {placedOrder.paymentMethod === 'paystack' ? 'Paid' : 'Pay on delivery/pickup'}
+            </p>
+            <p className="mt-1 text-xs font-medium text-brand-700">
+              {prepTimeLabel(shop?.prepTime, fulfilment)}
             </p>
             {placedOrder.reference && (
               <p className="mt-1 text-xs text-gray-400">Ref: {placedOrder.reference}</p>
@@ -239,6 +288,11 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
               </div>
             ) : (
               <form onSubmit={handlePlaceOrder} className="space-y-4">
+              {shop.status !== 'open' && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+                  This shop is closed right now. Keep your cart and order when they open.
+                </div>
+              )}
               <div className="rounded-xl bg-gray-50 p-3">
                 <ul className="space-y-1 text-sm">
                   {items.map((item) => (
@@ -259,11 +313,61 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
                     <span>Delivery</span>
                     <span>{deliveryFee > 0 ? naira(deliveryFee) : '—'}</span>
                   </div>
+                  {discount > 0 && (
+                    <div className="flex justify-between text-emerald-700">
+                      <span>Promo ({appliedPromo})</span>
+                      <span>−{naira(discount)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between font-bold text-gray-900">
                     <span>Total</span>
                     <span>{naira(total)}</span>
                   </div>
                 </div>
+                <p className="mt-2 text-[11px] font-medium text-brand-700">
+                  ⏱ {prepTimeLabel(shop?.prepTime, fulfilment)}
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="checkout-promo" className="mb-1 block text-sm font-medium text-gray-700">
+                  Promo code (optional)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="checkout-promo"
+                    value={promoInput}
+                    onChange={(event) => {
+                      setPromoInput(event.target.value);
+                      setPromoError(null);
+                    }}
+                    placeholder="e.g. FRESHER10"
+                    className="min-w-0 flex-1 rounded-xl border border-gray-300 px-3 py-2 text-sm uppercase focus:border-brand-500 focus:outline-none"
+                  />
+                  {discount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={removePromo}
+                      className="rounded-xl border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                    >
+                      Remove
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={applyPromo}
+                      className="rounded-xl bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-800"
+                    >
+                      Apply
+                    </button>
+                  )}
+                </div>
+                {promoError && <p className="mt-1 text-xs text-red-600">{promoError}</p>}
+                {discount > 0 && (
+                  <p className="mt-1 text-xs font-semibold text-emerald-700">
+                    {appliedPromo} applied — {naira(discount)} off your order.
+                  </p>
+                )}
               </div>
 
               <fieldset>
@@ -414,7 +518,7 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
 
               <button
                 type="submit"
-                disabled={busy}
+                disabled={busy || shop.status !== 'open'}
                 className="w-full rounded-xl bg-brand-500 px-4 py-3 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-60"
               >
                 {busy ? 'Placing order…' : paymentMethod === 'paystack' ? `Pay ${naira(total)}` : `Place order · ${naira(total)}`}

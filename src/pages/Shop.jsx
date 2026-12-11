@@ -11,6 +11,7 @@ import { getCategory, productCategories } from '../data/categories';
 import { useFavorites } from '../hooks/useFavorites';
 import { useProducts } from '../hooks/useProducts';
 import { useShopReviews } from '../hooks/useReviews';
+import { prepTimeLabel } from '../lib/eta';
 import { averageRating, ratingStars } from '../lib/reviews';
 import { whatsappLink } from '../lib/phone';
 
@@ -73,6 +74,10 @@ const Shop = ({ onOpenAuth }) => {
   const isSaved = favoriteIds.has(shopId);
 
   const handleAdd = (product, quantity = 1) => {
+    if (shop.status !== 'open') {
+      setNotice('This shop is closed right now — order when they open.');
+      return;
+    }
     const replaced = addItem(product, quantity);
     setNotice(
       replaced
@@ -214,6 +219,9 @@ const Shop = ({ onOpenAuth }) => {
             <span className="rounded-full bg-gray-50 px-2.5 py-1 ring-1 ring-gray-200">
               🛵 {Number(shop.deliveryFee) > 0 ? `Delivery ₦${Number(shop.deliveryFee).toLocaleString()}` : 'Pickup only'}
             </span>
+            <span className="rounded-full bg-gray-50 px-2.5 py-1 ring-1 ring-gray-200">
+              ⏱ {prepTimeLabel(shop.prepTime)}
+            </span>
             {(shop.pickupPoints ?? []).slice(0, 3).map((point) => (
               <span key={point} className="rounded-full bg-gray-50 px-2.5 py-1 ring-1 ring-gray-200">
                 📌 {point}
@@ -293,6 +301,7 @@ const Shop = ({ onOpenAuth }) => {
                 onAdd={handleAdd}
                 onTrade={handleTrade}
                 onOpen={setSelectedProduct}
+                orderingDisabled={shop.status !== 'open'}
               />
             ))}
           </div>
@@ -341,6 +350,7 @@ const Shop = ({ onOpenAuth }) => {
 
       <ProductSheet
         product={selectedProduct}
+        orderingDisabled={shop.status !== 'open'}
         onClose={() => setSelectedProduct(null)}
         onAdd={handleAdd}
         onTrade={handleTrade}

@@ -62,3 +62,19 @@ export const cartTotals = (cart) => {
     count: items.reduce((total, item) => total + item.qty, 0),
   };
 };
+
+/**
+ * Rebuild cart products from a past order so "Reorder" can reuse the cart's
+ * single-vendor rules. Prices stay as the order snapshot, matching the receipt.
+ */
+export const cartProductsFromOrder = (order) =>
+  (order?.items ?? []).map((item) => ({
+    id: item.productId,
+    name: item.name,
+    price: Number(item.price) || 0,
+    qty: Number(item.qty) || 1,
+    imageUrl: item.imageUrl || null,
+    shopId: order.shopId,
+    shopName: order.shopName,
+    universityId: order.universityId,
+  }));

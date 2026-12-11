@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import EmptyState from '../components/EmptyState';
 import ErrorBanner from '../components/ErrorBanner';
 import ReviewModal from '../components/ReviewModal';
+import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../hooks/useAuth';
 import { useBuyerOrders, useOrders } from '../hooks/useOrders';
 import { useBuyerReviews } from '../hooks/useReviews';
+import { cartProductsFromOrder } from '../lib/cart';
+import { prepTimeLabel } from '../lib/eta';
 import { whatsappLink } from '../lib/phone';
 
 const steps = ['placed', 'accepted', 'ready', 'completed'];
@@ -23,8 +27,10 @@ const statusTone = {
   cancelled: 'bg-red-100 text-red-700',
 };
 
-const Orders = ({ onOpenAuth, onNavigate }) => {
+const Orders = ({ onOpenAuth, onOpenCart }) => {
+  const navigate = useNavigate();
   const { user } = useAuth();
+  const { addItem } = useCart();
   const { orders, loading, error } = useBuyerOrders(user);
   const { reviewByOrderId, error: reviewsError } = useBuyerReviews(user);
   const { updateOrderStatus } = useOrders();
@@ -36,6 +42,26 @@ const Orders = ({ onOpenAuth, onNavigate }) => {
     const timer = setTimeout(() => setNotice(null), 3200);
     return () => clearTimeout(timer);
   }, [notice]);
+
+  const handleReorder = (order) => {
+    const products = cartProductsFromOrder(order);
+    if (products.length === 0) {
+      setNotice({ text: 'Those items are no longer available to reorder.' });
+      return;
+    }
+
+    let replaced = false;
+    products.forEach((product) => {
+      replaced = addItem(product, product.qty) || replaced;
+    });
+
+    setNotice({
+      text: replaced
+        ? `Cart started for ${order.shopName} — the previous vendor was cleared.`
+        : `${products.length} item${products.length === 1 ? '' : 's'} from ${order.shopName} added to your cart.`,
+      showCart: true,
+    });
+  };
 
   if (!user) {
     return (
@@ -64,7 +90,7 @@ const Orders = ({ onOpenAuth, onNavigate }) => {
         <h1 className="text-2xl font-extrabold text-gray-900">Your orders</h1>
         <button
           type="button"
-          onClick={() => onNavigate({ name: 'feed' })}
+          onClick={() => navigate('/')}
           className="text-sm font-semibold text-brand-600 hover:underline"
         >
           Order again →
@@ -74,8 +100,17 @@ const Orders = ({ onOpenAuth, onNavigate }) => {
       {error && <ErrorBanner message={error} />}
       {reviewsError && <ErrorBanner message={reviewsError} />}
       {notice && (
-        <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
-          {notice}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
+          <span>{notice.text}</span>
+          {notice.showCart && onOpenCart && (
+            <button
+              type="button"
+              onClick={onOpenCart}
+              className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-700"
+            >
+              View cart
+            </button>
+          )}
         </div>
       )}
 
@@ -93,7 +128,7 @@ const Orders = ({ onOpenAuth, onNavigate }) => {
           action={
             <button
               type="button"
-              onClick={() => onNavigate({ name: 'feed' })}
+              onClick={() => navigate('/')}
               className="rounded-xl bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600"
             >
               Browse vendors
@@ -180,6 +215,18 @@ const Orders = ({ onOpenAuth, onNavigate }) => {
                   </p>
                 )}
 
+                {['placed', 'accepted', 'ready'].includes(order.status) && Number(order.prepTime) > 0 && (
+                  <p className="mt-1 text-xs font-medium text-brand-700">
+                    ⏱ {prepTimeLabel(order.prepTime, order.fulfilment)}
+                  </p>
+                )}
+
+                {Number(order.discount) > 0 && (
+                  <p className="mt-1 text-xs font-semibold text-emerald-700">
+                    🎟️ {order.promoCode ?? 'Promo'} saved you ₦{Number(order.discount).toLocaleString()}
+                  </p>
+                )}
+
                 {order.shopWhatsapp && (
                   <a
                     href={whatsappLink(
@@ -195,17 +242,24 @@ const Orders = ({ onOpenAuth, onNavigate }) => {
                 )}
 
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                  {order.status === 'placed' ? (
+                  <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="button"
-                      onClick={() => updateOrderStatus(order.id, 'cancelled')}
-                      className="text-xs font-semibold text-red-600 hover:underline"
+                      onClick={() => handleReorder(order)}
+                      className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50"
                     >
-                      Cancel order
+                      ↻ Reorder
                     </button>
-                  ) : (
-                    <span />
-                  )}
+                    {order.status === 'placed' && (
+                      <button
+                        type="button"
+                        onClick={() => updateOrderStatus(order.id, 'cancelled')}
+                        className="text-xs font-semibold text-red-600 hover:underline"
+                      >
+                        Cancel order
+                      </button>
+                    )}
+                  </div>
 
                   {order.status === 'completed' &&
                     (review ? (
@@ -232,7 +286,7 @@ const Orders = ({ onOpenAuth, onNavigate }) => {
         order={reviewOrder}
         open={Boolean(reviewOrder)}
         onClose={() => setReviewOrder(null)}
-        onSubmitted={() => setNotice('Review submitted — thanks for helping other students.')}
+        onSubmitted={() => setNotice({ text: 'Review submitted — thanks for helping other students.' })}
       />
     </main>
   );

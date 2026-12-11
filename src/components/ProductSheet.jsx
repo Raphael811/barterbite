@@ -3,7 +3,7 @@ import { categoryEmoji, categoryLabel } from '../data/categories';
 
 const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
-const ProductSheet = ({ product, onClose, onAdd, onTrade, onOpenShop }) => {
+const ProductSheet = ({ product, onClose, onAdd, onTrade, onOpenShop, orderingDisabled = false }) => {
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
@@ -121,14 +121,18 @@ const ProductSheet = ({ product, onClose, onAdd, onTrade, onOpenShop }) => {
           ) : (
             <button
               type="button"
-              disabled={unavailable}
+              disabled={unavailable || orderingDisabled}
               onClick={() => {
                 onAdd(product, quantity);
                 onClose();
               }}
               className="w-full rounded-xl bg-brand-500 px-4 py-3 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-60"
             >
-              {unavailable ? 'Sold out' : `Add ${quantity} to cart · ${naira(Number(product.price) * quantity)}`}
+              {orderingDisabled
+                ? 'Shop closed — try later'
+                : unavailable
+                  ? 'Sold out'
+                  : `Add ${quantity} to cart · ${naira(Number(product.price) * quantity)}`}
             </button>
           )}
 

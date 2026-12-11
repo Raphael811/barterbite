@@ -10,7 +10,9 @@ import { useOrders, useSellerOrders } from '../hooks/useOrders';
 import { useProducts } from '../hooks/useProducts';
 import { useMyShop, useShops } from '../hooks/useShops';
 import { summarizeOrders } from '../lib/analytics';
+import { prepTimeLabel } from '../lib/eta';
 import { whatsappLink } from '../lib/phone';
+import { normalizePromoCode } from '../lib/promo';
 import { uploadImage } from '../utils/uploadImage';
 
 const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
@@ -372,6 +374,12 @@ const SellerOrders = ({ orders, loading, onStatus }) => (
             {order.paymentStatus === 'paid' ? 'Paid' : 'Pay on ' + (order.fulfilment === 'delivery' ? 'delivery' : 'pickup')}
           </p>
 
+          {['placed', 'accepted'].includes(order.status) && Number(order.prepTime) > 0 && (
+            <p className="mt-1 text-xs font-medium text-brand-700">
+              ⏱ {prepTimeLabel(order.prepTime, order.fulfilment)}
+            </p>
+          )}
+
           {order.note && (
             <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">📝 {order.note}</p>
           )}
@@ -424,6 +432,9 @@ const SellerOrders = ({ orders, loading, onStatus }) => (
 const ShopSettings = ({ shop, onSave }) => {
   const [fee, setFee] = useState(String(shop.deliveryFee ?? 0));
   const [whatsapp, setWhatsapp] = useState(shop.whatsapp ?? '');
+  const [prep, setPrep] = useState(String(shop.prepTime ?? 20));
+  const [promoCode, setPromoCode] = useState(shop.promoCode ?? '');
+  const [promoPercent, setPromoPercent] = useState(String(shop.promoPercent ?? 0));
   const [pickups, setPickups] = useState(shop.pickupPoints ?? []);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -435,8 +446,16 @@ const ShopSettings = ({ shop, onSave }) => {
 
   const handleSave = async (event) => {
     event.preventDefault();
+    const code = normalizePromoCode(promoCode);
     setBusy(true);
-    await onSave({ deliveryFee: Number(fee) || 0, whatsapp, pickupPoints: pickups });
+    await onSave({
+      deliveryFee: Number(fee) || 0,
+      whatsapp,
+      prepTime: Math.max(0, Math.round(Number(prep) || 0)),
+      promoCode: code || null,
+      promoPercent: code ? Math.min(100, Math.max(0, Number(promoPercent) || 0)) : 0,
+      pickupPoints: pickups,
+    });
     setBusy(false);
     setSaved(true);
   };
@@ -449,7 +468,7 @@ const ShopSettings = ({ shop, onSave }) => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
           <label htmlFor="settings-fee" className="mb-1 block text-sm font-medium text-gray-700">
             Delivery fee (₦, 0 = pickup only)
@@ -465,6 +484,20 @@ const ShopSettings = ({ shop, onSave }) => {
           />
         </div>
         <div>
+          <label htmlFor="settings-prep" className="mb-1 block text-sm font-medium text-gray-700">
+            Prep time (minutes)
+          </label>
+          <input
+            id="settings-prep"
+            type="number"
+            min="0"
+            step="5"
+            value={prep}
+            onChange={(event) => setPrep(event.target.value)}
+            className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+          />
+        </div>
+        <div>
           <label htmlFor="settings-whatsapp" className="mb-1 block text-sm font-medium text-gray-700">
             WhatsApp number
           </label>
@@ -474,6 +507,42 @@ const ShopSettings = ({ shop, onSave }) => {
             onChange={(event) => setWhatsapp(event.target.value)}
             className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
           />
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-gray-200 p-3">
+        <p className="text-sm font-semibold text-gray-800">Promo code</p>
+        <p className="text-xs text-gray-500">
+          Buyers enter this at checkout for a percentage off the item subtotal. Leave the code empty to
+          turn promos off.
+        </p>
+        <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="sm:col-span-2">
+            <label htmlFor="settings-promo-code" className="mb-1 block text-sm font-medium text-gray-700">
+              Code
+            </label>
+            <input
+              id="settings-promo-code"
+              value={promoCode}
+              onChange={(event) => setPromoCode(event.target.value)}
+              placeholder="e.g. FRESHER10"
+              className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm uppercase focus:border-brand-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label htmlFor="settings-promo-percent" className="mb-1 block text-sm font-medium text-gray-700">
+              Discount (%)
+            </label>
+            <input
+              id="settings-promo-percent"
+              type="number"
+              min="0"
+              max="100"
+              value={promoPercent}
+              onChange={(event) => setPromoPercent(event.target.value)}
+              className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+            />
+          </div>
         </div>
       </div>
 
