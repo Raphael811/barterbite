@@ -1,0 +1,34 @@
+rules_version = '2';
+
+// Deploy with: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /listings/{listingId} {
+      // The marketplace feed is public.
+      allow read: if true;
+
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 3
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 10
+        && request.resource.data.status == 'available'
+        && request.resource.data.interestCount == 0;
+
+      // Owners manage their listing; anyone signed in may register interest.
+      allow update: if signedIn() && (
+        (resource.data.ownerId == request.auth.uid
+          && request.resource.data.ownerId == resource.data.ownerId)
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['interestCount'])
+          && request.resource.data.interestCount == resource.data.interestCount + 1)
+      );
+
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}
