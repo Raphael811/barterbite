@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import AuthModal from './components/AuthModal';
 import BottomNav from './components/BottomNav';
 import CartDrawer from './components/CartDrawer';
@@ -11,6 +11,7 @@ import { FirebaseProvider } from './contexts/FirebaseContext';
 import Account from './pages/Account';
 import Feed from './pages/Feed';
 import Orders from './pages/Orders';
+import Preview from './pages/Preview';
 import SellerDashboard from './pages/SellerDashboard';
 import Shop from './pages/Shop';
 
@@ -63,13 +64,21 @@ const Shell = () => {
         <Route path="/orders" element={<Orders onOpenAuth={() => setAuthOpen(true)} onOpenCart={() => setCartOpen(true)} />} />
         <Route path="/sell" element={<SellerDashboard onOpenAuth={() => setAuthOpen(true)} />} />
         <Route path="/account" element={<Account onOpenAuth={() => setAuthOpen(true)} />} />
+        <Route path="/preview" element={<Preview />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
       <footer className="hidden border-t border-gray-200 bg-white lg:block">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-6 text-xs text-gray-500">
-          <span>© {new Date().getFullYear()} BarterBite — student commerce, campus by campus.</span>
-          <span>Made in Nigeria 🇳🇬</span>
+          <span>
+            © {new Date().getFullYear()} BarterBite — student commerce, campus by campus.
+          </span>
+          <span className="flex items-center gap-3">
+            <Link to="/preview" className="font-semibold text-brand-600 hover:underline">
+              UI preview
+            </Link>
+            <span>Made in Nigeria 🇳🇬</span>
+          </span>
         </div>
       </footer>
 

@@ -6,6 +6,13 @@ pickup or hostel delivery. It borrows the Chowdeck playbook — campus-scoped ve
 catalogue, cart, checkout and live order status — and keeps a lightweight trade option
 for students who would rather swap than buy.
 
+## UI preview
+
+Open `/preview` (or the “UI preview” link in the desktop footer) to see the
+vendor cards, product sheet, checkout, order tracking, reviews and seller
+insights rendered with sample data. It is a design gallery and does not write
+to Firestore, so it works even before the security rules are deployed.
+
 ## What works today
 
 - Pick your university (18 campuses); the choice is saved in `localStorage`
