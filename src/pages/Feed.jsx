@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import ProductCard from '../components/ProductCard';
 import VendorCard from '../components/VendorCard';
+import ErrorBanner from '../components/ErrorBanner';
 import { useCampus } from '../contexts/CampusContext';
 import { useCart } from '../contexts/CartContext';
 import { productCategories } from '../data/categories';
@@ -13,8 +14,8 @@ const popularCampuses = ['unilag', 'ui', 'oau', 'unn', 'uniben', 'uniport'];
 const Feed = ({ onNavigate, onOpenShop }) => {
   const { universityId, university, setUniversityId } = useCampus();
   const { addItem } = useCart();
-  const { shops, loading: shopsLoading } = useShops(universityId);
-  const { products, loading: productsLoading } = useProducts(universityId);
+  const { shops, loading: shopsLoading, error: shopsError } = useShops(universityId);
+  const { products, loading: productsLoading, error: productsError } = useProducts(universityId);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [notice, setNotice] = useState(null);
@@ -136,6 +137,8 @@ const Feed = ({ onNavigate, onOpenShop }) => {
           />
         </div>
       </div>
+
+      <ErrorBanner message={shopsError ?? productsError} />
 
       {notice && (
         <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">

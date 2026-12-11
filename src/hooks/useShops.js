@@ -49,25 +49,33 @@ export const useShops = (universityId) => {
 
   const createShop = useCallback(async (draft, user) => {
     if (!user) throw new Error('Sign in before opening a shop.');
-    const created = await addDoc(collection(db, SHOPS_COLLECTION), {
-      ownerId: user.uid,
-      ownerName: user.displayName || 'Student vendor',
-      name: draft.name.trim(),
-      description: draft.description.trim(),
-      universityId: draft.universityId,
-      universityName: draft.universityName,
-      pickupPoints: draft.pickupPoints,
-      deliveryFee: Number(draft.deliveryFee) || 0,
-      whatsapp: draft.whatsapp || null,
-      imageUrl: draft.imageUrl || null,
-      status: 'open',
-      createdAt: serverTimestamp(),
-    });
-    return created.id;
+    try {
+      const created = await addDoc(collection(db, SHOPS_COLLECTION), {
+        ownerId: user.uid,
+        ownerName: user.displayName || 'Student vendor',
+        name: draft.name.trim(),
+        description: draft.description.trim(),
+        universityId: draft.universityId,
+        universityName: draft.universityName,
+        pickupPoints: draft.pickupPoints,
+        deliveryFee: Number(draft.deliveryFee) || 0,
+        whatsapp: draft.whatsapp || null,
+        imageUrl: draft.imageUrl || null,
+        status: 'open',
+        createdAt: serverTimestamp(),
+      });
+      return created.id;
+    } catch (error) {
+      throw new Error(friendlyError(error, 'Could not open the shop.'));
+    }
   }, []);
 
   const updateShop = useCallback(async (shopId, patch) => {
-    await updateDoc(doc(db, SHOPS_COLLECTION, shopId), patch);
+    try {
+      await updateDoc(doc(db, SHOPS_COLLECTION, shopId), patch);
+    } catch (error) {
+      throw new Error(friendlyError(error, 'Could not save the shop.'));
+    }
   }, []);
 
   return { shops, loading, error, createShop, updateShop };
@@ -93,7 +101,13 @@ export const useMyShop = (user) => {
       ownerQuery,
       (snapshot) => {
         const first = snapshot.docs[0];
-        setShop(first ? { id: first.id, ...first.data() } : null);
+        // Wait for the server to confirm a newly created shop. Otherwise the
+        // dashboard flashes before a rejected write (e.g. rules) rolls back.
+        if (first && !first.metadata.hasPendingWrites) {
+          setShop({ id: first.id, ...first.data() });
+        } else if (!first && !snapshot.metadata.fromCache) {
+          setShop(null);
+        }
         setLoading(false);
         setError(null);
       },

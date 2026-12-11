@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import EmptyState from '../components/EmptyState';
 import ErrorBanner from '../components/ErrorBanner';
 import { useCampus } from '../contexts/CampusContext';
@@ -32,7 +32,7 @@ const ToggleChips = ({ options, selected, onToggle }) => (
   </div>
 );
 
-const ShopSetup = ({ user, onCreate, defaultUniversityId }) => {
+const ShopSetup = ({ user, onCreate, defaultUniversityId, actionError, onDismissError }) => {
   const { universities } = useCampus();
   const [form, setForm] = useState({
     name: '',
@@ -87,7 +87,13 @@ const ShopSetup = ({ user, onCreate, defaultUniversityId }) => {
         <p className="text-xs text-gray-500">Sell to students on your campus. You set prices, pickup points and delivery.</p>
       </div>
 
-      <ErrorBanner message={error} onDismiss={() => setError(null)} />
+      <ErrorBanner
+        message={error ?? actionError}
+        onDismiss={() => {
+          setError(null);
+          onDismissError?.();
+        }}
+      />
 
       <div>
         <label htmlFor="shop-name" className="mb-1 block text-sm font-medium text-gray-700">
@@ -466,13 +472,29 @@ const SellerDashboard = ({ onOpenAuth }) => {
   const { user } = useAuth();
   const { universityId } = useCampus();
   const { createShop, updateShop } = useShops(universityId);
-  const { shop, loading: shopLoading } = useMyShop(user);
+  const { shop, loading: shopLoading, error: shopLoadError } = useMyShop(user);
   const { products, createProduct, removeProduct, setProductAvailability } = useProducts(
     shop?.universityId ?? universityId
   );
   const { orders, loading: ordersLoading } = useSellerOrders(user);
   const { updateOrderStatus } = useOrders();
   const [tab, setTab] = useState('products');
+  // Kept at this level because a failed shop create can briefly unmount ShopSetup
+  // while Firestore rolls back the optimistic write.
+  const [shopError, setShopError] = useState(null);
+
+  const handleCreateShop = useCallback(
+    async (draft, user) => {
+      setShopError(null);
+      try {
+        await createShop(draft, user);
+      } catch (error) {
+        setShopError(error.message ?? 'Could not open the shop.');
+        throw error;
+      }
+    },
+    [createShop]
+  );
 
   const shopProducts = useMemo(
     () => products.filter((product) => product.shopId === shop?.id),
@@ -532,7 +554,13 @@ const SellerDashboard = ({ onOpenAuth }) => {
   if (!shop) {
     return (
       <main className="mx-auto max-w-2xl px-4 py-6">
-        <ShopSetup user={user} onCreate={createShop} defaultUniversityId={universityId} />
+        <ShopSetup
+          user={user}
+          onCreate={handleCreateShop}
+          defaultUniversityId={universityId}
+          actionError={shopError ?? shopLoadError}
+          onDismissError={() => setShopError(null)}
+        />
       </main>
     );
   }

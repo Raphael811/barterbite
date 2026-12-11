@@ -57,25 +57,37 @@ export const useSellerOrders = (user) => useOrderStream('shopOwnerId', user?.uid
 
 export const useOrders = () => {
   const createOrder = useCallback(async (draft) => {
-    const created = await addDoc(collection(db, ORDERS_COLLECTION), {
-      ...draft,
-      status: 'placed',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    return created.id;
+    try {
+      const created = await addDoc(collection(db, ORDERS_COLLECTION), {
+        ...draft,
+        status: 'placed',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return created.id;
+    } catch (error) {
+      throw new Error(friendlyError(error, 'Could not place the order.'));
+    }
   }, []);
 
   const updateOrderStatus = useCallback(async (orderId, status) => {
-    await updateDoc(doc(db, ORDERS_COLLECTION, orderId), { status, updatedAt: serverTimestamp() });
+    try {
+      await updateDoc(doc(db, ORDERS_COLLECTION, orderId), { status, updatedAt: serverTimestamp() });
+    } catch (error) {
+      throw new Error(friendlyError(error, 'Could not update the order.'));
+    }
   }, []);
 
   const markPaid = useCallback(async (orderId, reference) => {
-    await updateDoc(doc(db, ORDERS_COLLECTION, orderId), {
-      paymentStatus: 'paid',
-      paymentReference: reference,
-      updatedAt: serverTimestamp(),
-    });
+    try {
+      await updateDoc(doc(db, ORDERS_COLLECTION, orderId), {
+        paymentStatus: 'paid',
+        paymentReference: reference,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      throw new Error(friendlyError(error, 'Payment went through, but the order could not be updated. Contact the seller.'));
+    }
   }, []);
 
   return { createOrder, updateOrderStatus, markPaid };

@@ -55,30 +55,42 @@ export const useProducts = (universityId) => {
     if (!user) throw new Error('Sign in before adding products.');
     if (!shop) throw new Error('Open a shop before adding products.');
 
-    const created = await addDoc(collection(db, PRODUCTS_COLLECTION), {
-      shopId: shop.id,
-      shopName: shop.name,
-      shopWhatsapp: shop.whatsapp || null,
-      shopOwnerId: user.uid,
-      universityId: shop.universityId,
-      name: draft.name.trim(),
-      description: draft.description.trim(),
-      price: Number(draft.price) || 0,
-      kind: draft.kind,
-      category: draft.category,
-      imageUrl: draft.imageUrl || null,
-      available: true,
-      createdAt: serverTimestamp(),
-    });
-    return created.id;
+    try {
+      const created = await addDoc(collection(db, PRODUCTS_COLLECTION), {
+        shopId: shop.id,
+        shopName: shop.name,
+        shopWhatsapp: shop.whatsapp || null,
+        shopOwnerId: user.uid,
+        universityId: shop.universityId,
+        name: draft.name.trim(),
+        description: draft.description.trim(),
+        price: Number(draft.price) || 0,
+        kind: draft.kind,
+        category: draft.category,
+        imageUrl: draft.imageUrl || null,
+        available: true,
+        createdAt: serverTimestamp(),
+      });
+      return created.id;
+    } catch (error) {
+      throw new Error(friendlyError(error, 'Could not add the product.'));
+    }
   }, []);
 
   const removeProduct = useCallback(async (productId) => {
-    await deleteDoc(doc(db, PRODUCTS_COLLECTION, productId));
+    try {
+      await deleteDoc(doc(db, PRODUCTS_COLLECTION, productId));
+    } catch (error) {
+      throw new Error(friendlyError(error, 'Could not delete the product.'));
+    }
   }, []);
 
   const setProductAvailability = useCallback(async (productId, available) => {
-    await updateDoc(doc(db, PRODUCTS_COLLECTION, productId), { available });
+    try {
+      await updateDoc(doc(db, PRODUCTS_COLLECTION, productId), { available });
+    } catch (error) {
+      throw new Error(friendlyError(error, 'Could not update the product.'));
+    }
   }, []);
 
   return { products, loading, error, createProduct, removeProduct, setProductAvailability };
