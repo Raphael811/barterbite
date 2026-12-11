@@ -5,9 +5,11 @@ const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
 const ProductSheet = ({ product, onClose, onAdd, onTrade, onOpenShop, orderingDisabled = false }) => {
   const [quantity, setQuantity] = useState(1);
+  const [shared, setShared] = useState(false);
 
   useEffect(() => {
     setQuantity(1);
+    setShared(false);
   }, [product?.id]);
 
   useEffect(() => {
@@ -23,6 +25,20 @@ const ProductSheet = ({ product, onClose, onAdd, onTrade, onOpenShop, orderingDi
 
   const isTrade = product.kind === 'trade';
   const unavailable = product.available === false;
+
+  const handleShare = async () => {
+    const url = `${window.location.origin}/shop/${product.shopId}?product=${product.id}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product.name, text: `${product.name} on BarterBite`, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShared(true);
+    } catch {
+      setShared(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-gray-900/50 sm:items-center">
@@ -80,6 +96,17 @@ const ProductSheet = ({ product, onClose, onAdd, onTrade, onOpenShop, orderingDi
           <p className="whitespace-pre-line text-sm leading-relaxed text-gray-600">
             {product.description || 'No description from the vendor yet.'}
           </p>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleShare}
+              className="text-xs font-semibold text-gray-500 hover:text-gray-900"
+            >
+              🔗 Share this item
+            </button>
+            {shared && <span className="text-xs font-semibold text-emerald-600">Link copied</span>}
+          </div>
 
           <div className="flex items-center justify-between border-t border-gray-100 pt-4">
             <span className="text-lg font-extrabold text-gray-900">{isTrade ? 'Swap' : naira(product.price)}</span>

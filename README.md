@@ -10,7 +10,8 @@ for students who would rather swap than buy.
 
 - Pick your university (18 campuses); the choice is saved in `localStorage`
 - Campus feed with vendor carousel, category chips and a search that covers vendors and products
-- Shareable shop links (`/shop/:shopId`) plus browser back/forward on every page
+- Recent searches remembered on the device, plus an "Open now" vendor filter
+- Shareable shop links (`/shop/:shopId`) and product links (`?product=:id`)
 - Vendor storefront pages with catalogue, pickup points, delivery fee and WhatsApp link
 - Product detail sheet with quantity selection before adding to the cart
 - Cart limited to one vendor per order (adding from another shop starts a new cart)
@@ -173,7 +174,7 @@ src/
   hooks/                     useAuth, useShops, useProducts, useOrders,
                              useFavorites, useReviews
   lib/                       cart, reviews, phone, analytics, eta, promo,
-                             checkoutPrefs, paystack
+                             checkoutPrefs, recentSearches, paystack
   pages/                     Feed, Shop, Orders, SellerDashboard, Account
   utils/                     firebaseErrors, uploadImage
 firestore.rules
@@ -199,6 +200,7 @@ Firebase overrides) in the host's environment settings before building.
 - [x] Ratings and order reviews tied to completed orders
 - [x] Seller insights and WhatsApp buyer ↔ vendor chat
 - [x] Reorder, saved checkout details, prep-time ETAs and promo codes
+- [x] Recent searches, "Open now" filter and shareable product links
 - [ ] Server-side Paystack verification (Cloud Function webhook)
 - [ ] Rider/delivery handoff and live rider tracking
 - [ ] Push/SMS notifications for order status

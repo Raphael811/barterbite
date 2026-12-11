@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ErrorBanner from '../components/ErrorBanner';
 import ProductCard from '../components/ProductCard';
 import ProductSheet from '../components/ProductSheet';
@@ -18,6 +18,7 @@ import { whatsappLink } from '../lib/phone';
 const Shop = ({ onOpenAuth }) => {
   const { shopId } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const { addItem } = useCart();
   const { favoriteIds, toggleFavorite } = useFavorites(user);
@@ -69,6 +70,24 @@ const Shop = ({ onOpenAuth }) => {
         .filter((product) => !category || product.category === category),
     [products, shopId, category]
   );
+
+  // Deep links like /shop/:id?product=:productId open the detail sheet, so a
+  // shared item lands on the exact product instead of just the storefront.
+  useEffect(() => {
+    const productId = searchParams.get('product');
+    if (!productId || products.length === 0) return;
+    const match = products.find((product) => product.id === productId && product.shopId === shopId);
+    if (match) setSelectedProduct(match);
+  }, [products, shopId, searchParams]);
+
+  const closeProduct = () => {
+    setSelectedProduct(null);
+    if (searchParams.get('product')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('product');
+      setSearchParams(next, { replace: true });
+    }
+  };
 
   const rating = averageRating(reviews);
   const isSaved = favoriteIds.has(shopId);
@@ -351,7 +370,7 @@ const Shop = ({ onOpenAuth }) => {
       <ProductSheet
         product={selectedProduct}
         orderingDisabled={shop.status !== 'open'}
-        onClose={() => setSelectedProduct(null)}
+        onClose={closeProduct}
         onAdd={handleAdd}
         onTrade={handleTrade}
         onOpenShop={(id) => {

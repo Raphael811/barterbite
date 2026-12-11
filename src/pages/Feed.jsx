@@ -13,6 +13,7 @@ import { useFavorites } from '../hooks/useFavorites';
 import { whatsappLink } from '../lib/phone';
 import { useProducts } from '../hooks/useProducts';
 import { useShops } from '../hooks/useShops';
+import { clearRecentSearches, readRecentSearches, rememberSearch } from '../lib/recentSearches';
 
 const popularCampuses = ['unilag', 'ui', 'oau', 'unn', 'uniben', 'uniport'];
 
@@ -27,6 +28,8 @@ const Feed = ({ onOpenAuth }) => {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [savedOnly, setSavedOnly] = useState(false);
+  const [openOnly, setOpenOnly] = useState(false);
+  const [recentSearches, setRecentSearches] = useState(readRecentSearches);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [notice, setNotice] = useState(null);
 
@@ -55,10 +58,11 @@ const Feed = ({ onOpenAuth }) => {
 
     return shops.filter((shop) => {
       if (savedOnly && !favoriteIds.has(shop.id)) return false;
+      if (openOnly && shop.status !== 'open') return false;
       if (!text) return true;
       return [shop.name, shop.description].filter(Boolean).join(' ').toLowerCase().includes(text);
     });
-  }, [shops, savedOnly, favoriteIds, search]);
+  }, [shops, savedOnly, openOnly, favoriteIds, search]);
 
   const openShop = (shopId) => navigate(`/shop/${shopId}`);
 
@@ -167,6 +171,12 @@ const Feed = ({ onOpenAuth }) => {
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                setRecentSearches(rememberSearch(search));
+              }
+            }}
             placeholder="Search jollof, printing, charger…"
             className="w-full rounded-xl border-0 px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-white/60"
           />
@@ -174,6 +184,29 @@ const Feed = ({ onOpenAuth }) => {
       </div>
 
       <ErrorBanner message={shopsError ?? productsError} />
+
+      {!search && recentSearches.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-semibold text-gray-500">Recent:</span>
+          {recentSearches.map((term) => (
+            <button
+              key={term}
+              type="button"
+              onClick={() => setSearch(term)}
+              className="rounded-full border border-gray-200 bg-white px-3 py-1 font-medium text-gray-700 hover:border-brand-300 hover:text-brand-700"
+            >
+              {term}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setRecentSearches(clearRecentSearches())}
+            className="text-gray-400 hover:text-gray-700"
+          >
+            Clear
+          </button>
+        </div>
+      )}
 
       {notice && (
         <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
@@ -221,6 +254,16 @@ const Feed = ({ onOpenAuth }) => {
             </button>
             <button
               type="button"
+              onClick={() => setOpenOnly((current) => !current)}
+              aria-pressed={openOnly}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${
+                openOnly ? 'bg-emerald-600 text-white ring-emerald-600' : 'bg-white text-gray-600 ring-gray-200'
+              }`}
+            >
+              🟢 Open now
+            </button>
+            <button
+              type="button"
               onClick={() => navigate('/sell')}
               className="hidden text-xs font-semibold text-brand-600 hover:underline sm:inline"
             >
@@ -237,15 +280,26 @@ const Feed = ({ onOpenAuth }) => {
           </div>
         ) : visibleShops.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white/60 px-6 py-8 text-center">
-            {savedOnly ? (
+            {savedOnly || openOnly ? (
               <>
                 <p className="text-sm font-semibold text-gray-800">
-                  {favoriteIds.size === 0 ? 'No saved vendors yet' : 'No saved vendors on this campus'}
+                  {savedOnly
+                    ? favoriteIds.size === 0
+                      ? 'No saved vendors yet'
+                      : 'No saved vendors on this campus'
+                    : 'No vendors are open right now'}
                 </p>
-                <p className="mt-1 text-xs text-gray-500">Tap the heart on a vendor to keep it handy.</p>
+                <p className="mt-1 text-xs text-gray-500">
+                  {savedOnly
+                    ? 'Tap the heart on a vendor to keep it handy.'
+                    : 'Vendors open and close through the day — check back soon.'}
+                </p>
                 <button
                   type="button"
-                  onClick={() => setSavedOnly(false)}
+                  onClick={() => {
+                    setSavedOnly(false);
+                    setOpenOnly(false);
+                  }}
                   className="mt-3 rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
                 >
                   Show all vendors
