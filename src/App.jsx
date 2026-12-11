@@ -1,49 +1,13 @@
 import React, { useState, useEffect, createContext, useContext } from 'react';
-import { initializeApp } from 'firebase/app';
-import {
-  getAuth,
-  onAuthStateChanged,
-  signInAnonymously,
-  signOut
-} from 'firebase/auth';
-import {
-  getFirestore,
-  collection,
-  onSnapshot,
-  doc,
-  addDoc,
-  serverTimestamp,
-  query,
-  where,
-  orderBy,
-  updateDoc,
-  increment
-} from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
-
-// --------------------------
-// Firebase configuration
-// --------------------------
-const getFirebaseConfig = () => ({
-  apiKey: process.env.REACT_APP_FIREBASE_API_KEY || "AIzaSyCL3nmvDtX7QO-xqVCVQg3vGVD2weVhgpM",
-  authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN || "barterbite-c735d.firebaseapp.com",
-  projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID || "barterbite-c735d",
-  storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET || "barterbite-c735d.firebasestorage.app",
-  messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID || "77392068948",
-  appId: process.env.REACT_APP_FIREBASE_APP_ID || "1:77392068948:web:036761985e672f80f708c1"
-});
-
-const firebaseConfig = getFirebaseConfig();
-const firebaseApp = initializeApp(firebaseConfig);
-const auth = getAuth(firebaseApp);
-const db = getFirestore(firebaseApp);
-const storage = getStorage(firebaseApp);
+import { onAuthStateChanged, signInAnonymously, signOut } from 'firebase/auth';
+// Firebase is initialized once in firebase.js; this module only consumes it.
+import { auth, db, storage } from './firebase';
 
 // --------------------------
 // Data: Locations and Translations
 // (fixed and validated)
 // --------------------------
-const nigerianLocations = {
+export const nigerianLocations = {
   states: [
     { name: "Lagos", cities: ["Ikeja","Victoria Island","Surulere","Lekki","Yaba","Apapa","Maryland","Gbagada","Ijebu-Lekki","Badagry","Ikorodu","Epe"] },
     { name: "Abuja", cities: ["Garki","Wuse","Maitama","Asokoro","Jabi","Gwarinpa","Kubwa","Lugbe","Nyanya","Karu","City Center"] },
@@ -152,7 +116,6 @@ const translations = {
     posted: "Posted",
     traderID: "Trader ID",
     you: "You",
-    other: "Other",
     demoListing: "Demo Listing",
     manageListing: "Manage Listing",
     offerTrade: "Offer Trade",
@@ -202,8 +165,6 @@ const translations = {
     sortBy: "Sort By",
     newestFirst: "Newest First",
     oldestFirst: "Oldest First",
-    category: "Category",
-    location: "Location",
     status: "Status",
     allCategories: "All Categories",
     allLocations: "All Locations",
@@ -222,7 +183,7 @@ const translations = {
     newOffer: "New trade offer",
     offerAccepted: "Your offer was accepted!",
     offerRejected: "Your offer was rejected",
-    newMessage: "New message",
+    newMessageNotification: "New message",
     tradeCompleted: "Trade completed",
     saleCompleted: "Sale completed",
 
@@ -346,7 +307,9 @@ export const FirebaseProvider = ({ children }) => {
   };
 
   return (
-    <FirebaseContext.Provider value={{ db, storage, auth, user, usingDemoMode, signInAnonymous, signUserOut }}>
+    <FirebaseContext.Provider
+      value={{ db, storage, auth, user, usingDemoMode, setUsingDemoMode, signInAnonymous, signUserOut }}
+    >
       {children}
     </FirebaseContext.Provider>
   );
@@ -362,7 +325,7 @@ export const useFirebase = () => {
 // Minimal utility components (cleaned)
 // Placeholders below should be split into components/ later
 // --------------------------
-const StarRating = ({ rating = 0, onRatingChange = () => {}, readonly = false, size = 'md' }) => {
+export const StarRating = ({ rating = 0, onRatingChange = () => {}, readonly = false, size = 'md' }) => {
   const sizeClasses = { sm: 'w-4 h-4', md: 'w-5 h-5', lg: 'w-6 h-6' };
   return (
     <div className="flex">
