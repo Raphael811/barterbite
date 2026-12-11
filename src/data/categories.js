@@ -1,16 +1,17 @@
-// Category catalogue. `labelKey` maps to a key in data/translations.js.
-export const categories = [
-  { id: 'produce', labelKey: 'freshProduce', emoji: '🥬' },
-  { id: 'bakery', labelKey: 'bakedGoods', emoji: '🍞' },
-  { id: 'pantry', labelKey: 'pantryItems', emoji: '🫙' },
-  { id: 'meals', labelKey: 'homeMeals', emoji: '🍲' },
-  { id: 'staples', labelKey: 'nigerianStaples', emoji: '🌾' },
-  { id: 'soups', labelKey: 'soupsStews', emoji: '🍛' },
-  { id: 'traditional', labelKey: 'traditionalDishes', emoji: '🍽️' },
-  { id: 'street', labelKey: 'streetFoods', emoji: '🌯' },
-  { id: 'other', labelKey: 'other', emoji: '📦' },
+// Product categories for campus vendors. `label` is used directly (English).
+export const productCategories = [
+  { id: 'food', label: 'Food', emoji: '🍛' },
+  { id: 'drinks', label: 'Drinks', emoji: '🥤' },
+  { id: 'snacks', label: 'Snacks', emoji: '🍿' },
+  { id: 'groceries', label: 'Groceries', emoji: '🛒' },
+  { id: 'stationery', label: 'Stationery', emoji: '📚' },
+  { id: 'fashion', label: 'Fashion', emoji: '👕' },
+  { id: 'electronics', label: 'Electronics', emoji: '🔌' },
+  { id: 'beauty', label: 'Beauty', emoji: '💄' },
+  { id: 'services', label: 'Services', emoji: '🧰' },
+  { id: 'other', label: 'Other', emoji: '📦' },
 ];
 
-export const getCategory = (id) => categories.find((category) => category.id === id);
-
+export const getCategory = (id) => productCategories.find((category) => category.id === id);
 export const categoryEmoji = (id) => getCategory(id)?.emoji ?? '📦';
+export const categoryLabel = (id) => getCategory(id)?.label ?? 'Other';

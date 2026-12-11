@@ -7,28 +7,60 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    match /listings/{listingId} {
-      // The marketplace feed is public.
+    match /shops/{shopId} {
       allow read: if true;
 
       allow create: if signedIn()
         && request.resource.data.ownerId == request.auth.uid
-        && request.resource.data.title is string
-        && request.resource.data.title.size() >= 3
-        && request.resource.data.description is string
-        && request.resource.data.description.size() >= 10
-        && request.resource.data.status == 'available'
-        && request.resource.data.interestCount == 0;
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 3
+        && request.resource.data.pickupPoints is list
+        && request.resource.data.pickupPoints.size() > 0;
 
-      // Owners manage their listing; anyone signed in may register interest.
-      allow update: if signedIn() && (
-        (resource.data.ownerId == request.auth.uid
-          && request.resource.data.ownerId == resource.data.ownerId)
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['interestCount'])
-          && request.resource.data.interestCount == resource.data.interestCount + 1)
-      );
+      allow update: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId;
 
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+
+      allow create: if signedIn()
+        && request.resource.data.shopOwnerId == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.available == true;
+
+      allow update, delete: if signedIn() && resource.data.shopOwnerId == request.auth.uid;
+    }
+
+    match /orders/{orderId} {
+      // Only the buyer and the shop owner can read an order.
+      allow read: if signedIn()
+        && (resource.data.buyerId == request.auth.uid || resource.data.shopOwnerId == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.status == 'placed'
+        && request.resource.data.paymentStatus == 'unpaid';
+
+      allow update: if signedIn() && (
+        // Buyer cancels a fresh order.
+        (resource.data.buyerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && request.resource.data.status == 'cancelled')
+        // Buyer records a successful Paystack payment.
+        || (resource.data.buyerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentStatus', 'paymentReference', 'updatedAt'])
+          && request.resource.data.paymentStatus == 'paid')
+        // Seller moves the order through its lifecycle.
+        || (resource.data.shopOwnerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+      );
+
+      allow delete: if false;
     }
   }
 }

@@ -1,0 +1,103 @@
+import { addToCart, cartTotals, emptyCart, setItemQuantity } from './cart';
+
+const jollof = {
+  id: 'p1',
+  name: 'Jollof Rice',
+  price: 2500,
+  shopId: 's1',
+  shopName: "Tola's Kitchen",
+  universityId: 'unilag',
+};
+
+const drink = {
+  id: 'p2',
+  name: 'Chapman',
+  price: 800,
+  shopId: 's1',
+  shopName: "Tola's Kitchen",
+  universityId: 'unilag',
+};
+
+const charger = {
+  id: 'p3',
+  name: 'USB-C charger',
+  price: 5000,
+  shopId: 's2',
+  shopName: 'Campus Gadgets',
+  universityId: 'unilag',
+};
+
+describe('addToCart', () => {
+  it('starts a cart with the first product', () => {
+    const { cart, replaced } = addToCart(emptyCart, jollof);
+
+    expect(replaced).toBe(false);
+    expect(cart.shop).toEqual({
+      shopId: 's1',
+      shopName: "Tola's Kitchen",
+      universityId: 'unilag',
+    });
+    expect(cart.items).toHaveLength(1);
+    expect(cart.items[0]).toMatchObject({ productId: 'p1', qty: 1, price: 2500 });
+  });
+
+  it('increments an existing line instead of duplicating it', () => {
+    const first = addToCart(emptyCart, jollof).cart;
+    const { cart } = addToCart(first, jollof, 2);
+
+    expect(cart.items).toHaveLength(1);
+    expect(cart.items[0].qty).toBe(3);
+  });
+
+  it('keeps multiple products from the same vendor', () => {
+    const first = addToCart(emptyCart, jollof).cart;
+    const { cart } = addToCart(first, drink);
+
+    expect(cart.items.map((item) => item.productId)).toEqual(['p1', 'p2']);
+  });
+
+  it('clears the cart when adding from another vendor', () => {
+    const first = addToCart(emptyCart, jollof).cart;
+    const { cart, replaced } = addToCart(first, charger);
+
+    expect(replaced).toBe(true);
+    expect(cart.shop.shopId).toBe('s2');
+    expect(cart.items.map((item) => item.productId)).toEqual(['p3']);
+  });
+
+  it('does not mutate the previous cart', () => {
+    const first = addToCart(emptyCart, jollof).cart;
+    addToCart(first, drink);
+
+    expect(first.items).toHaveLength(1);
+  });
+});
+
+describe('setItemQuantity', () => {
+  it('changes a line quantity', () => {
+    const cart = addToCart(emptyCart, jollof).cart;
+    const next = setItemQuantity(cart, 'p1', 4);
+
+    expect(next.items[0].qty).toBe(4);
+  });
+
+  it('removes the line when the quantity reaches zero', () => {
+    const cart = addToCart(emptyCart, jollof).cart;
+    const next = setItemQuantity(cart, 'p1', 0);
+
+    expect(next.items).toEqual([]);
+  });
+});
+
+describe('cartTotals', () => {
+  it('sums price by quantity', () => {
+    let cart = addToCart(emptyCart, jollof, 2).cart;
+    cart = addToCart(cart, drink).cart;
+
+    expect(cartTotals(cart)).toEqual({ subtotal: 5800, count: 3 });
+  });
+
+  it('handles an empty cart', () => {
+    expect(cartTotals(emptyCart)).toEqual({ subtotal: 0, count: 0 });
+  });
+});

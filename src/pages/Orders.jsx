@@ -1,0 +1,176 @@
+import React from 'react';
+import EmptyState from '../components/EmptyState';
+import ErrorBanner from '../components/ErrorBanner';
+import { useAuth } from '../hooks/useAuth';
+import { useBuyerOrders, useOrders } from '../hooks/useOrders';
+
+const steps = ['placed', 'accepted', 'ready', 'completed'];
+const stepLabels = {
+  placed: 'Order placed',
+  accepted: 'Accepted',
+  ready: 'Ready',
+  completed: 'Completed',
+};
+
+const statusTone = {
+  placed: 'bg-amber-100 text-amber-800',
+  accepted: 'bg-blue-100 text-blue-800',
+  ready: 'bg-indigo-100 text-indigo-800',
+  completed: 'bg-emerald-100 text-emerald-800',
+  cancelled: 'bg-red-100 text-red-700',
+};
+
+const Orders = ({ onOpenAuth, onNavigate }) => {
+  const { user } = useAuth();
+  const { orders, loading, error } = useBuyerOrders(user);
+  const { updateOrderStatus } = useOrders();
+
+  if (!user) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-10">
+        <EmptyState
+          emoji="🧾"
+          title="Sign in to see your orders"
+          body="Your order history and delivery status live here."
+          action={
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="rounded-xl bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600"
+            >
+              Sign in
+            </button>
+          }
+        />
+      </main>
+    );
+  }
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 pb-10 pt-6">
+      <div className="mb-4 flex items-center justify-between">
+        <h1 className="text-2xl font-extrabold text-gray-900">Your orders</h1>
+        <button
+          type="button"
+          onClick={() => onNavigate({ name: 'feed' })}
+          className="text-sm font-semibold text-brand-600 hover:underline"
+        >
+          Order again →
+        </button>
+      </div>
+
+      {error && <ErrorBanner message={error} />}
+
+      {loading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div key={index} className="h-32 animate-pulse rounded-2xl bg-white" />
+          ))}
+        </div>
+      ) : orders.length === 0 ? (
+        <EmptyState
+          emoji="🛍️"
+          title="No orders yet"
+          body="When you order from a campus vendor it will show up here with live status."
+          action={
+            <button
+              type="button"
+              onClick={() => onNavigate({ name: 'feed' })}
+              className="rounded-xl bg-brand-500 px-4 py-2 text-sm font-bold text-white hover:bg-brand-600"
+            >
+              Browse vendors
+            </button>
+          }
+        />
+      ) : (
+        <ul className="space-y-3">
+          {orders.map((order) => {
+            const currentStep = steps.indexOf(order.status);
+            const cancelled = order.status === 'cancelled';
+
+            return (
+              <li key={order.id} className="rounded-2xl border border-gray-100 bg-white p-4 shadow-card">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold text-gray-900">{order.shopName}</p>
+                    <p className="text-xs text-gray-500">
+                      {order.createdAt?.toDate
+                        ? order.createdAt.toDate().toLocaleString('en-NG', {
+                            day: 'numeric',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : 'Just now'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase ${statusTone[order.status] ?? 'bg-gray-100 text-gray-700'}`}>
+                      {cancelled ? 'Cancelled' : stepLabels[order.status] ?? order.status}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                        order.paymentStatus === 'paid'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-gray-100 text-gray-600'
+                      }`}
+                    >
+                      {order.paymentStatus === 'paid' ? 'Paid' : 'Pay on ' + (order.fulfilment === 'delivery' ? 'delivery' : 'pickup')}
+                    </span>
+                  </div>
+                </div>
+
+                {!cancelled && (
+                  <div className="mt-3 flex items-center gap-1">
+                    {steps.map((step, index) => (
+                      <div key={step} className="flex flex-1 flex-col gap-1">
+                        <div
+                          className={`h-1.5 rounded-full ${
+                            index <= currentStep ? 'bg-brand-500' : 'bg-gray-200'
+                          }`}
+                        />
+                        <span className={`text-[10px] ${index <= currentStep ? 'font-semibold text-gray-700' : 'text-gray-400'}`}>
+                          {stepLabels[step]}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <ul className="mt-3 space-y-1 text-sm text-gray-700">
+                  {order.items?.map((item) => (
+                    <li key={item.productId} className="flex justify-between gap-2">
+                      <span className="truncate">
+                        {item.qty} × {item.name}
+                      </span>
+                      <span className="shrink-0">₦{(item.price * item.qty).toLocaleString()}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2 text-sm">
+                  <span className="text-xs text-gray-500">
+                    {order.fulfilment === 'delivery' ? `🛵 ${order.address}` : `📌 ${order.pickupPoint}`}
+                  </span>
+                  <span className="font-bold text-gray-900">₦{Number(order.total).toLocaleString()}</span>
+                </div>
+
+                {order.status === 'placed' && (
+                  <button
+                    type="button"
+                    onClick={() => updateOrderStatus(order.id, 'cancelled')}
+                    className="mt-2 text-xs font-semibold text-red-600 hover:underline"
+                  >
+                    Cancel order
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </main>
+  );
+};
+
+export default Orders;
