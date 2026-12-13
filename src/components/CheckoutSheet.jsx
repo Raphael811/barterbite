@@ -158,7 +158,6 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
         shopId: shop.id,
         shopName: shop.name,
         shopOwnerId: shop.ownerId,
-        shopWhatsapp: shop.whatsapp || null,
         universityId: shop.universityId,
         items: items.map((item) => ({
           productId: item.productId,

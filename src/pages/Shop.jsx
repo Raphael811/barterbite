@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ErrorBanner from '../components/ErrorBanner';
 import ProductCard from '../components/ProductCard';
 import ProductSheet from '../components/ProductSheet';
+import TradeRequestModal from '../components/TradeRequestModal';
 import { db } from '../firebase';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../contexts/CartContext';
@@ -12,8 +13,8 @@ import { useFavorites } from '../hooks/useFavorites';
 import { useProducts } from '../hooks/useProducts';
 import { useShopReviews } from '../hooks/useReviews';
 import { prepTimeLabel } from '../lib/eta';
+import { isBoosted } from '../lib/boosts';
 import { averageRating, ratingStars } from '../lib/reviews';
-import { whatsappLink } from '../lib/phone';
 
 const Shop = ({ onOpenAuth }) => {
   const { shopId } = useParams();
@@ -29,6 +30,7 @@ const Shop = ({ onOpenAuth }) => {
   const [notice, setNotice] = useState(null);
   const [category, setCategory] = useState('');
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [tradeProduct, setTradeProduct] = useState(null);
   const { products, error: productsError } = useProducts(shop?.universityId);
 
   useEffect(() => {
@@ -105,16 +107,7 @@ const Shop = ({ onOpenAuth }) => {
     );
   };
 
-  const handleTrade = (product) => {
-    const whatsapp = shop?.whatsapp;
-    if (!whatsapp) {
-      setNotice('This vendor has not added a WhatsApp number yet.');
-      return;
-    }
-    const message = `Hi ${shop.name}, I'd like to trade for ${product.name} on BarterBite.`;
-    const link = whatsappLink(whatsapp, message);
-    if (link) window.open(link, '_blank', 'noopener');
-  };
+  const handleTrade = (product) => setTradeProduct(product);
 
   const handleToggleSave = async () => {
     if (!user) {
@@ -222,6 +215,11 @@ const Shop = ({ onOpenAuth }) => {
             <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-600">
               📍 {shop.universityName}
             </span>
+            {isBoosted(shop) && (
+              <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700 ring-1 ring-amber-200">
+                ⚡ Boosted
+              </span>
+            )}
             {reviews.length > 0 ? (
               <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700">
                 {ratingStars(rating)} {rating.toFixed(1)} · {reviews.length}
@@ -246,16 +244,6 @@ const Shop = ({ onOpenAuth }) => {
                 📌 {point}
               </span>
             ))}
-            {shop.whatsapp && (
-              <a
-                href={whatsappLink(shop.whatsapp, `Hi ${shop.name}, I found you on BarterBite.`)}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 ring-1 ring-emerald-200"
-              >
-                WhatsApp
-              </a>
-            )}
           </div>
         </div>
       </section>
@@ -377,6 +365,13 @@ const Shop = ({ onOpenAuth }) => {
           setSelectedProduct(null);
           navigate(`/shop/${id}`);
         }}
+      />
+
+      <TradeRequestModal
+        product={tradeProduct}
+        open={Boolean(tradeProduct)}
+        onClose={() => setTradeProduct(null)}
+        onViewOrders={() => navigate('/orders')}
       />
     </main>
   );

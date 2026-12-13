@@ -10,8 +10,9 @@ import { useOrders, useSellerOrders } from '../hooks/useOrders';
 import { useProducts } from '../hooks/useProducts';
 import { useMyShop, useShops } from '../hooks/useShops';
 import { summarizeOrders } from '../lib/analytics';
+import { boostDaysLeft, boostPlans, boostUntilLabel, findBoostPlan, isBoosted, nextBoostEnd } from '../lib/boosts';
 import { prepTimeLabel } from '../lib/eta';
-import { whatsappLink } from '../lib/phone';
+import { isPaystackConfigured, makeReference, payWithPaystack } from '../lib/paystack';
 import { normalizePromoCode } from '../lib/promo';
 import { uploadImage } from '../utils/uploadImage';
 
@@ -42,7 +43,6 @@ const ShopSetup = ({ user, onCreate, defaultUniversityId, actionError, onDismiss
   const [form, setForm] = useState({
     name: '',
     description: '',
-    whatsapp: '',
     deliveryFee: '',
     universityId: defaultUniversityId || '',
   });
@@ -162,19 +162,6 @@ const ShopSetup = ({ user, onCreate, defaultUniversityId, actionError, onDismiss
             className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
           />
         </div>
-      </div>
-
-      <div>
-        <label htmlFor="shop-whatsapp" className="mb-1 block text-sm font-medium text-gray-700">
-          WhatsApp number (for trade offers)
-        </label>
-        <input
-          id="shop-whatsapp"
-          value={form.whatsapp}
-          onChange={(event) => update({ whatsapp: event.target.value })}
-          placeholder="08012345678"
-          className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-        />
       </div>
 
       <div>
@@ -331,30 +318,12 @@ const SellerOrders = ({ orders, loading, onStatus }) => (
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="text-sm font-bold text-gray-900">{order.buyerName}</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <a href={`tel:${order.buyerPhone}`} className="text-xs font-medium text-brand-600">
-                  📞 {order.buyerPhone}
-                </a>
-                {whatsappLink(
-                  order.buyerPhone,
-                  `Hi ${order.buyerName}, this is ${order.shopName} about your BarterBite order.`
-                ) && (
-                  <a
-                    href={whatsappLink(
-                      order.buyerPhone,
-                      `Hi ${order.buyerName}, this is ${order.shopName} about your BarterBite order.`
-                    )}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs font-semibold text-emerald-700 hover:underline"
-                  >
-                    💬 WhatsApp
-                  </a>
-                )}
-              </div>
+              <a href={`tel:${order.buyerPhone}`} className="text-xs font-medium text-brand-600">
+                📞 {order.buyerPhone}
+              </a>
             </div>
             <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-bold uppercase text-gray-700">
-              {order.status}
+              {order.kind === 'trade' ? 'Trade' : order.status}
             </span>
           </div>
 
@@ -370,8 +339,13 @@ const SellerOrders = ({ orders, loading, onStatus }) => (
           </ul>
 
           <p className="mt-2 text-xs text-gray-500">
-            {order.fulfilment === 'delivery' ? `🛵 Deliver to: ${order.address}` : `📌 Pickup: ${order.pickupPoint}`} ·{' '}
-            {order.paymentStatus === 'paid' ? 'Paid' : 'Pay on ' + (order.fulfilment === 'delivery' ? 'delivery' : 'pickup')}
+            {order.kind === 'trade'
+              ? '🤝 Trade request — contact the buyer to agree the swap.'
+              : `${order.fulfilment === 'delivery' ? `🛵 Deliver to: ${order.address}` : `📌 Pickup: ${order.pickupPoint}`} · ${
+                  order.paymentStatus === 'paid'
+                    ? 'Paid'
+                    : 'Pay on ' + (order.fulfilment === 'delivery' ? 'delivery' : 'pickup')
+                }`}
           </p>
 
           {['placed', 'accepted'].includes(order.status) && Number(order.prepTime) > 0 && (
@@ -385,7 +359,9 @@ const SellerOrders = ({ orders, loading, onStatus }) => (
           )}
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-sm font-bold text-gray-900">{naira(order.total)}</span>
+            <span className="text-sm font-bold text-gray-900">
+              {order.kind === 'trade' ? 'Swap' : naira(order.total)}
+            </span>
             {order.status === 'placed' && (
               <button
                 type="button"
@@ -395,7 +371,7 @@ const SellerOrders = ({ orders, loading, onStatus }) => (
                 Accept
               </button>
             )}
-            {order.status === 'accepted' && (
+            {order.kind !== 'trade' && order.status === 'accepted' && (
               <button
                 type="button"
                 onClick={() => onStatus(order.id, 'ready')}
@@ -404,7 +380,16 @@ const SellerOrders = ({ orders, loading, onStatus }) => (
                 Mark ready
               </button>
             )}
-            {order.status === 'ready' && (
+            {order.kind === 'trade' && order.status === 'accepted' && (
+              <button
+                type="button"
+                onClick={() => onStatus(order.id, 'completed')}
+                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+              >
+                Mark swapped
+              </button>
+            )}
+            {order.kind !== 'trade' && order.status === 'ready' && (
               <button
                 type="button"
                 onClick={() => onStatus(order.id, 'completed')}
@@ -431,7 +416,6 @@ const SellerOrders = ({ orders, loading, onStatus }) => (
 
 const ShopSettings = ({ shop, onSave }) => {
   const [fee, setFee] = useState(String(shop.deliveryFee ?? 0));
-  const [whatsapp, setWhatsapp] = useState(shop.whatsapp ?? '');
   const [prep, setPrep] = useState(String(shop.prepTime ?? 20));
   const [promoCode, setPromoCode] = useState(shop.promoCode ?? '');
   const [promoPercent, setPromoPercent] = useState(String(shop.promoPercent ?? 0));
@@ -450,7 +434,6 @@ const ShopSettings = ({ shop, onSave }) => {
     setBusy(true);
     await onSave({
       deliveryFee: Number(fee) || 0,
-      whatsapp,
       prepTime: Math.max(0, Math.round(Number(prep) || 0)),
       promoCode: code || null,
       promoPercent: code ? Math.min(100, Math.max(0, Number(promoPercent) || 0)) : 0,
@@ -468,7 +451,7 @@ const ShopSettings = ({ shop, onSave }) => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="settings-fee" className="mb-1 block text-sm font-medium text-gray-700">
             Delivery fee (₦, 0 = pickup only)
@@ -494,17 +477,6 @@ const ShopSettings = ({ shop, onSave }) => {
             step="5"
             value={prep}
             onChange={(event) => setPrep(event.target.value)}
-            className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-          />
-        </div>
-        <div>
-          <label htmlFor="settings-whatsapp" className="mb-1 block text-sm font-medium text-gray-700">
-            WhatsApp number
-          </label>
-          <input
-            id="settings-whatsapp"
-            value={whatsapp}
-            onChange={(event) => setWhatsapp(event.target.value)}
             className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
           />
         </div>
@@ -559,6 +531,156 @@ const ShopSettings = ({ shop, onSave }) => {
         {busy ? 'Saving…' : 'Save settings'}
       </button>
     </form>
+  );
+};
+
+const BoostPanel = ({ shop, user, onSave }) => {
+  const [planId, setPlanId] = useState('7d');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [done, setDone] = useState(false);
+
+  const active = isBoosted(shop);
+  const remaining = boostDaysLeft(shop);
+  const plan = findBoostPlan(planId);
+
+  const handleBoost = async () => {
+    if (!plan) return;
+    setBusy(true);
+    setError(null);
+    setDone(false);
+
+    let reference = null;
+    try {
+      if (isPaystackConfigured) {
+        if (!user?.email) {
+          throw new Error('Add an email to your account before paying by card.');
+        }
+        reference = makeReference();
+        await payWithPaystack({
+          email: user.email,
+          amountKobo: plan.price * 100,
+          reference,
+          metadata: { type: 'shop_boost', shopId: shop.id, plan: plan.id, days: plan.days },
+        });
+      }
+
+      await onSave({
+        boostUntil: nextBoostEnd(shop, plan.days),
+        boostPlan: plan.id,
+        boostReference: reference,
+      });
+      setDone(true);
+    } catch (paymentError) {
+      if (paymentError.cancelled) {
+        setError('Payment cancelled — your shop was not boosted.');
+      } else {
+        setError(paymentError.message ?? 'Could not boost the shop.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="space-y-4">
+      <div className="rounded-2xl bg-gradient-to-br from-amber-400 via-orange-400 to-brand-500 p-5 text-white shadow-card">
+        <p className="text-xs font-semibold uppercase tracking-widest text-white/80">Paid placement</p>
+        <h2 className="mt-1 text-xl font-extrabold">⚡ Boost your shop</h2>
+        <p className="mt-1 max-w-xl text-sm text-white/90">
+          Put your shop in the Sponsored row at the top of the campus feed, so students see you
+          before anyone else.
+        </p>
+      </div>
+
+      <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold text-gray-900">
+              {active ? `Boosted until ${boostUntilLabel(shop)}` : 'Not boosted right now'}
+            </p>
+            <p className="mt-1 text-xs text-gray-500">
+              {active
+                ? `${remaining} ${remaining === 1 ? 'day' : 'days'} left. Boosting again adds to this time.`
+                : 'Boosted shops appear first in the Sponsored row while they are open.'}
+            </p>
+          </div>
+          <span
+            className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase ${
+              active ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600'
+            }`}
+          >
+            {active ? '⚡ Active' : 'Standard'}
+          </span>
+        </div>
+
+        {shop.status !== 'open' && (
+          <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+            Your shop is closed, so the Sponsored slot is hidden from buyers until you reopen it.
+          </p>
+        )}
+      </div>
+
+      <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-card">
+        <h3 className="text-sm font-bold text-gray-900">Choose a boost</h3>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          {boostPlans.map((option) => {
+            const selected = option.id === planId;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => {
+                  setPlanId(option.id);
+                  setDone(false);
+                }}
+                aria-pressed={selected}
+                className={`relative rounded-xl border p-3 text-left transition ${
+                  selected
+                    ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500'
+                    : 'border-gray-200 bg-white hover:border-brand-300'
+                }`}
+              >
+                {option.popular && (
+                  <span className="absolute right-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-bold uppercase text-amber-950">
+                    Popular
+                  </span>
+                )}
+                <span className="block text-sm font-bold text-gray-900">{option.label}</span>
+                <span className="mt-1 block text-lg font-extrabold text-brand-700">{naira(option.price)}</span>
+                <span className="mt-0.5 block text-[11px] text-gray-500">{option.note}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <ErrorBanner message={error} onDismiss={() => setError(null)} />
+
+        {done && (
+          <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+            ⚡ {shop.name} is boosted for {plan.label}. Check the Sponsored row on the feed.
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={handleBoost}
+          disabled={busy || !plan}
+          className="mt-4 w-full rounded-xl bg-gray-900 px-4 py-3 text-sm font-bold text-white hover:bg-gray-800 disabled:opacity-60"
+        >
+          {busy ? 'Processing…' : `Boost for ${plan?.label} · ${naira(plan?.price)}`}
+        </button>
+
+        <p className="mt-2 text-center text-[11px] text-gray-500">
+          {isPaystackConfigured
+            ? 'Payments are handled by Paystack. Boosted placement is not a guarantee of sales.'
+            : 'Card payments are not configured in this build, so boosts activate without a charge.'}
+        </p>
+        <p className="mt-1 text-center text-[11px] text-gray-400">
+          Only the Sponsored row is paid placement — search results and rankings stay honest.
+        </p>
+      </div>
+    </section>
   );
 };
 
@@ -708,6 +830,7 @@ const SellerDashboard = ({ onOpenAuth }) => {
           { id: 'products', label: `Products (${shopProducts.length})` },
           { id: 'orders', label: `Orders (${orders.length})` },
           { id: 'insights', label: 'Insights' },
+          { id: 'boost', label: isBoosted(shop) ? '⚡ Boost' : 'Boost' },
           { id: 'settings', label: 'Settings' },
         ].map((entry) => (
           <button
@@ -818,6 +941,10 @@ const SellerDashboard = ({ onOpenAuth }) => {
               fast they can collect an order.
             </div>
           </section>
+        )}
+
+        {tab === 'boost' && (
+          <BoostPanel shop={shop} user={user} onSave={(patch) => updateShop(shop.id, patch)} />
         )}
 
         {tab === 'settings' && <ShopSettings shop={shop} onSave={(patch) => updateShop(shop.id, patch)} />}

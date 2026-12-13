@@ -51,4 +51,20 @@ describe('summarizeOrders', () => {
       { name: 'Chapman', qty: 2 },
     ]);
   });
+
+  it('counts trade requests as needing action but not as sales', () => {
+    const summary = summarizeOrders(
+      [
+        order({ kind: 'trade', status: 'placed', total: 0, items: [{ name: 'Calculator', qty: 1 }] }),
+        order({ total: 2500 }),
+      ],
+      now
+    );
+
+    expect(summary.todayOrders).toBe(1);
+    expect(summary.todayValue).toBe(2500);
+    expect(summary.pending).toBe(1);
+    expect(summary.completed).toBe(1);
+    expect(summary.topProducts).toEqual([{ name: 'Jollof Rice', qty: 1 }]);
+  });
 });

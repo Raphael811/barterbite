@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import ErrorBanner from '../components/ErrorBanner';
 import ProductCard from '../components/ProductCard';
 import ProductSheet from '../components/ProductSheet';
+import TradeRequestModal from '../components/TradeRequestModal';
 import VendorCard from '../components/VendorCard';
 import { useCampus } from '../contexts/CampusContext';
 import { useCart } from '../contexts/CartContext';
@@ -10,9 +11,9 @@ import { productCategories } from '../data/categories';
 import { universities } from '../data/universities';
 import { useAuth } from '../hooks/useAuth';
 import { useFavorites } from '../hooks/useFavorites';
-import { whatsappLink } from '../lib/phone';
 import { useProducts } from '../hooks/useProducts';
 import { useShops } from '../hooks/useShops';
+import { isBoosted } from '../lib/boosts';
 import { clearRecentSearches, readRecentSearches, rememberSearch } from '../lib/recentSearches';
 
 const popularCampuses = ['unilag', 'ui', 'oau', 'unn', 'uniben', 'uniport'];
@@ -31,6 +32,7 @@ const Feed = ({ onOpenAuth }) => {
   const [openOnly, setOpenOnly] = useState(false);
   const [recentSearches, setRecentSearches] = useState(readRecentSearches);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [tradeProduct, setTradeProduct] = useState(null);
   const [notice, setNotice] = useState(null);
 
   useEffect(() => {
@@ -64,6 +66,16 @@ const Feed = ({ onOpenAuth }) => {
     });
   }, [shops, savedOnly, openOnly, favoriteIds, search]);
 
+  const sponsoredShops = useMemo(
+    () => visibleShops.filter((shop) => shop.status === 'open' && isBoosted(shop)),
+    [visibleShops]
+  );
+
+  const regularShops = useMemo(
+    () => visibleShops.filter((shop) => !(shop.status === 'open' && isBoosted(shop))),
+    [visibleShops]
+  );
+
   const openShop = (shopId) => navigate(`/shop/${shopId}`);
 
   const handleAdd = (product, quantity = 1) => {
@@ -75,15 +87,7 @@ const Feed = ({ onOpenAuth }) => {
     );
   };
 
-  const handleTrade = (product) => {
-    if (!product.shopWhatsapp) {
-      setNotice(`${product.shopName} has not added a WhatsApp number yet.`);
-      return;
-    }
-    const message = `Hi ${product.shopName}, I'd like to trade for ${product.name} on BarterBite.`;
-    const link = whatsappLink(product.shopWhatsapp, message);
-    if (link) window.open(link, '_blank', 'noopener');
-  };
+  const handleTrade = (product) => setTradeProduct(product);
 
   const handleToggleSave = async (shop) => {
     if (!user) {
@@ -238,6 +242,28 @@ const Feed = ({ onOpenAuth }) => {
         ))}
       </div>
 
+      {!shopsLoading && sponsoredShops.length > 0 && (
+        <section className="mt-6">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-bold text-gray-900">⚡ Sponsored vendors</h2>
+            <span className="text-xs text-gray-500">Boosted by vendors on your campus</span>
+          </div>
+          <div className="flex gap-3 overflow-x-auto pb-2">
+            {sponsoredShops.slice(0, 4).map((shop) => (
+              <VendorCard
+                key={`sponsored-${shop.id}`}
+                shop={shop}
+                university={university}
+                onOpen={() => openShop(shop.id)}
+                isSaved={favoriteIds.has(shop.id)}
+                onToggleSave={() => handleToggleSave(shop)}
+                boosted
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="mt-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-gray-900">Vendors on campus</h2>
@@ -331,9 +357,13 @@ const Feed = ({ onOpenAuth }) => {
               </>
             )}
           </div>
+        ) : regularShops.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-amber-300 bg-amber-50 px-6 py-6 text-center text-xs font-medium text-amber-800">
+            Every open vendor here is boosted today — see the Sponsored row above.
+          </p>
         ) : (
           <div className="flex gap-3 overflow-x-auto pb-2">
-            {visibleShops.map((shop) => (
+            {regularShops.map((shop) => (
               <VendorCard
                 key={shop.id}
                 shop={shop}
@@ -392,6 +422,13 @@ const Feed = ({ onOpenAuth }) => {
         onAdd={handleAdd}
         onTrade={handleTrade}
         onOpenShop={openShop}
+      />
+
+      <TradeRequestModal
+        product={tradeProduct}
+        open={Boolean(tradeProduct)}
+        onClose={() => setTradeProduct(null)}
+        onViewOrders={() => navigate('/orders')}
       />
     </main>
   );

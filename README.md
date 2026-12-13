@@ -19,7 +19,7 @@ to Firestore, so it works even before the security rules are deployed.
 - Campus feed with vendor carousel, category chips and a search that covers vendors and products
 - Recent searches remembered on the device, plus an "Open now" vendor filter
 - Shareable shop links (`/shop/:shopId`) and product links (`?product=:id`)
-- Vendor storefront pages with catalogue, pickup points, delivery fee and WhatsApp link
+- Vendor storefront pages with catalogue, pickup points, delivery fee and prep-time estimate
 - Product detail sheet with quantity selection before adding to the cart
 - Cart limited to one vendor per order (adding from another shop starts a new cart)
 - In-app checkout: pickup point or delivery address, phone/email, order note, cash or card
@@ -32,10 +32,13 @@ to Firestore, so it works even before the security rules are deployed.
 - Closed shops can be browsed and filled into a cart, but not checked out
 - Seller dashboard: open a shop, add/hide/delete products, manage orders, edit settings
 - Seller insights: today's orders and value, orders needing action, top sellers
+- Paid shop boosts: sellers buy 3/7/14-day placement in the Sponsored row at the top of the feed
 - Saved vendors (favourites) with a "Saved" filter in the feed and a list on the account page
 - Ratings and reviews, writable only by buyers whose order is completed
-- WhatsApp deep links for trade offers and buyer ↔ vendor order chat
-- "Ask to trade" on trade items, which opens a pre-filled WhatsApp chat with the vendor
+- Trade requests sent through the platform as zero-value orders — no buyer ↔ vendor contact
+  details are exposed, and vendors cannot be pulled off-platform
+- "Ask to trade" on trade items, which opens an in-app request form (buyer leaves a phone
+  number so the vendor can reply)
 - Firestore and Storage security rules under version control
 
 ## Stack
@@ -91,6 +94,26 @@ verification should be done server-side (webhook or Verify API) before an order 
 treated as settled — the current client marks orders paid from the Inline callback,
 which is fine for a demo but not for production reconciliation.
 
+### Shop boosts
+
+Sellers can buy a boost from the **Boost** tab in the seller dashboard:
+
+| Plan | Price | Duration |
+| --- | --- | --- |
+| `3d` | ₦500 | 3 days |
+| `7d` | ₦1,000 | 7 days |
+| `14d` | ₦1,800 | 14 days |
+
+A boosted shop is pinned to the **Sponsored vendors** row at the top of the campus
+feed and shows a “Sponsored” badge on its card. Only open shops appear in the row,
+and boosting an already-boosted shop extends the expiry instead of restarting it.
+Without a Paystack key, boosts activate without a charge for local demos.
+
+Boost purchases are currently written straight to the shop document (`boostUntil`,
+`boostPlan`, `boostReference`). Because Firestore rules trust the shop owner, a
+seller could set these fields by hand — production needs the Paystack webhook to be
+the only writer of `boostUntil` (see the roadmap).
+
 ## Data model
 
 `shops/{shopId}`
@@ -106,7 +129,8 @@ which is fine for a demo but not for production reconciliation.
 | `prepTime` | number | minutes the vendor needs to get an order ready |
 | `promoCode` | string \| null | optional code buyers enter at checkout |
 | `promoPercent` | number | 0–100 off the item subtotal when the code matches |
-| `whatsapp` | string \| null | used by the trade flow |
+| `boostUntil` | timestamp \| null | shop is shown as “Boosted” until this time |
+| `boostPlan` | string \| null | e.g. `3d`, `7d`, `14d` |
 | `imageUrl` | string \| null | Storage download URL |
 | `status` | string | `open` or `closed` |
 | `createdAt` | timestamp | server timestamp |
@@ -115,7 +139,7 @@ which is fine for a demo but not for production reconciliation.
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `shopId`, `shopName`, `shopOwnerId`, `shopWhatsapp` | string | denormalised for cheap reads |
+| `shopId`, `shopName`, `shopOwnerId` | string | denormalised for cheap reads |
 | `universityId` | string | campus feed filter |
 | `name`, `description` | string | |
 | `price` | number | Naira, `0` for trades |
@@ -205,9 +229,11 @@ Firebase overrides) in the host's environment settings before building.
 - [x] Firestore/Storage security rules under version control
 - [x] Shareable shop links, product detail sheet and saved vendors
 - [x] Ratings and order reviews tied to completed orders
-- [x] Seller insights and WhatsApp buyer ↔ vendor chat
+- [x] Seller insights, reorder and saved checkout details
+- [x] Platform trade requests with no vendor contact sharing
 - [x] Reorder, saved checkout details, prep-time ETAs and promo codes
 - [x] Recent searches, "Open now" filter and shareable product links
+- [x] Paid shop boosts with a Sponsored row in the campus feed
 - [ ] Server-side Paystack verification (Cloud Function webhook)
 - [ ] Rider/delivery handoff and live rider tracking
 - [ ] Push/SMS notifications for order status

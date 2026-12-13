@@ -17,14 +17,17 @@ export const summarizeOrders = (orders = [], now = new Date()) => {
   orders.forEach((order) => {
     if (order.status === 'cancelled') return;
 
+    const isTrade = order.kind === 'trade';
     const created = toDate(order.createdAt);
-    if (created && created.toDateString() === now.toDateString()) {
+    if (!isTrade && created && created.toDateString() === now.toDateString()) {
       todayOrders += 1;
       todayValue += Number(order.total) || 0;
     }
 
     if (order.status === 'placed' || order.status === 'accepted') pending += 1;
-    if (order.status === 'completed') completed += 1;
+    if (!isTrade && order.status === 'completed') completed += 1;
+
+    if (isTrade) return;
 
     (order.items ?? []).forEach((item) => {
       productTotals.set(item.name, (productTotals.get(item.name) ?? 0) + (Number(item.qty) || 0));

@@ -1,6 +1,6 @@
 import React from 'react';
 
-const VendorCard = ({ shop, university, onOpen, isSaved, onToggleSave }) => (
+const VendorCard = ({ shop, university, onOpen, isSaved, onToggleSave, boosted = false }) => (
   <div className="group relative flex min-w-[15rem] flex-1">
     <button
       type="button"
@@ -22,6 +22,11 @@ const VendorCard = ({ shop, university, onOpen, isSaved, onToggleSave }) => (
         >
           {shop.status === 'open' ? 'Open' : 'Closed'}
         </span>
+        {boosted && (
+          <span className="absolute bottom-2 left-2 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-950 shadow-sm">
+            ⚡ Sponsored
+          </span>
+        )}
       </div>
 
       <div className="space-y-1 p-3">

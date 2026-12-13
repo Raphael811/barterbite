@@ -9,7 +9,6 @@ import { useBuyerOrders, useOrders } from '../hooks/useOrders';
 import { useBuyerReviews } from '../hooks/useReviews';
 import { cartProductsFromOrder } from '../lib/cart';
 import { prepTimeLabel } from '../lib/eta';
-import { whatsappLink } from '../lib/phone';
 
 const steps = ['placed', 'accepted', 'ready', 'completed'];
 const stepLabels = {
@@ -162,19 +161,25 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
                     <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase ${statusTone[order.status] ?? 'bg-gray-100 text-gray-700'}`}>
                       {cancelled ? 'Cancelled' : stepLabels[order.status] ?? order.status}
                     </span>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                        order.paymentStatus === 'paid'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-gray-100 text-gray-600'
-                      }`}
-                    >
-                      {order.paymentStatus === 'paid' ? 'Paid' : 'Pay on ' + (order.fulfilment === 'delivery' ? 'delivery' : 'pickup')}
-                    </span>
+                    {order.kind === 'trade' ? (
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                        Trade request
+                      </span>
+                    ) : (
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                          order.paymentStatus === 'paid'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-gray-100 text-gray-600'
+                        }`}
+                      >
+                        {order.paymentStatus === 'paid' ? 'Paid' : 'Pay on ' + (order.fulfilment === 'delivery' ? 'delivery' : 'pickup')}
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                {!cancelled && (
+                {!cancelled && order.kind !== 'trade' && (
                   <div className="mt-3 flex items-center gap-1">
                     {steps.map((step, index) => (
                       <div key={step} className="flex flex-1 flex-col gap-1">
@@ -191,6 +196,13 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
                   </div>
                 )}
 
+                {!cancelled && order.kind === 'trade' && (
+                  <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                    🤝 The vendor will contact you to agree the swap. Your contact details are only
+                    shared with this vendor.
+                  </p>
+                )}
+
                 <ul className="mt-3 space-y-1 text-sm text-gray-700">
                   {order.items?.map((item) => (
                     <li key={item.productId} className="flex justify-between gap-2">
@@ -204,9 +216,15 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
 
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2 text-sm">
                   <span className="text-xs text-gray-500">
-                    {order.fulfilment === 'delivery' ? `🛵 ${order.address}` : `📌 ${order.pickupPoint}`}
+                    {order.kind === 'trade'
+                      ? '🤝 Trade offer sent through BarterBite'
+                      : order.fulfilment === 'delivery'
+                        ? `🛵 ${order.address}`
+                        : `📌 ${order.pickupPoint}`}
                   </span>
-                  <span className="font-bold text-gray-900">₦{Number(order.total).toLocaleString()}</span>
+                  <span className="font-bold text-gray-900">
+                    {order.kind === 'trade' ? 'Swap' : `₦${Number(order.total).toLocaleString()}`}
+                  </span>
                 </div>
 
                 {order.note && (
@@ -227,29 +245,17 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
                   </p>
                 )}
 
-                {order.shopWhatsapp && (
-                  <a
-                    href={whatsappLink(
-                      order.shopWhatsapp,
-                      `Hi ${order.shopName}, this is about my BarterBite order (₦${Number(order.total).toLocaleString()}).`
-                    )}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-2 inline-block text-xs font-semibold text-emerald-700 hover:underline"
-                  >
-                    💬 Chat vendor on WhatsApp
-                  </a>
-                )}
-
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => handleReorder(order)}
-                      className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50"
-                    >
-                      ↻ Reorder
-                    </button>
+                    {order.kind !== 'trade' && (
+                      <button
+                        type="button"
+                        onClick={() => handleReorder(order)}
+                        className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50"
+                      >
+                        ↻ Reorder
+                      </button>
+                    )}
                     {order.status === 'placed' && (
                       <button
                         type="button"

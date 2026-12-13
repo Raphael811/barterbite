@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
 import ProductSheet from '../components/ProductSheet';
 import ReviewModal from '../components/ReviewModal';
+import TradeRequestModal from '../components/TradeRequestModal';
 import VendorCard from '../components/VendorCard';
 import { productCategories } from '../data/categories';
 import { universities } from '../data/universities';
+import { boostPlans, isBoosted } from '../lib/boosts';
 import { prepTimeLabel } from '../lib/eta';
 import { averageRating, ratingStars } from '../lib/reviews';
 
@@ -24,6 +26,8 @@ const shops = [
     prepTime: 20,
     promoCode: 'FRESHER10',
     promoPercent: 10,
+    boostUntil: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+    boostPlan: '7d',
     pickupPoints: ['Moremi Hall', 'Main Gate'],
     universityId: 'unilag',
     universityName: 'University of Lagos',
@@ -67,7 +71,6 @@ const products = [
     shopId: 'demo-tolas',
     shopName: "Tola's Kitchen",
     shopOwnerId: 'demo-owner',
-    shopWhatsapp: '08031234567',
     universityId: 'unilag',
     available: true,
   },
@@ -81,7 +84,6 @@ const products = [
     shopId: 'demo-tolas',
     shopName: "Tola's Kitchen",
     shopOwnerId: 'demo-owner',
-    shopWhatsapp: '08031234567',
     universityId: 'unilag',
     available: true,
   },
@@ -95,7 +97,6 @@ const products = [
     shopId: 'demo-gadgets',
     shopName: 'Campus Gadgets',
     shopOwnerId: 'demo-owner-2',
-    shopWhatsapp: '08035550123',
     universityId: 'unilag',
     available: true,
   },
@@ -109,7 +110,6 @@ const products = [
     shopId: 'demo-pastries',
     shopName: 'Puff & Pastry',
     shopOwnerId: 'demo-owner-3',
-    shopWhatsapp: null,
     universityId: 'unilag',
     available: false,
   },
@@ -120,7 +120,6 @@ const order = {
   shopId: 'demo-tolas',
   shopName: "Tola's Kitchen",
   shopOwnerId: 'demo-owner',
-  shopWhatsapp: '08031234567',
   status: 'accepted',
   paymentStatus: 'unpaid',
   fulfilment: 'delivery',
@@ -157,6 +156,7 @@ const Preview = () => {
   const [savedOnly, setSavedOnly] = useState(true);
   const [openOnly, setOpenOnly] = useState(true);
   const [sheetProduct, setSheetProduct] = useState(null);
+  const [tradeProduct, setTradeProduct] = useState(null);
   const [reviewOpen, setReviewOpen] = useState(false);
 
   const rating = averageRating(reviews);
@@ -246,8 +246,58 @@ const Preview = () => {
               isSaved={index === 0}
               onOpen={() => {}}
               onToggleSave={() => {}}
+              boosted={isBoosted(shop)}
             />
           ))}
+        </div>
+      </Section>
+
+      <Section title="Sponsored placement (paid ads)" note="Sellers pay to pin their shop above the normal vendor row">
+        <div className="flex gap-3 overflow-x-auto pb-2">
+          {shops.filter(isBoosted).map((shop) => (
+            <VendorCard
+              key={`sponsored-${shop.id}`}
+              shop={shop}
+              university={unilag}
+              isSaved={false}
+              onOpen={() => {}}
+              onToggleSave={() => {}}
+              boosted
+            />
+          ))}
+        </div>
+
+        <div className="mt-3 grid gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-card lg:grid-cols-[1fr,1.3fr]">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-amber-600">Seller boost</p>
+            <h3 className="mt-1 text-lg font-extrabold text-gray-900">Get seen first on campus</h3>
+            <p className="mt-1 text-sm text-gray-600">
+              A boost pins the shop to the Sponsored row in the feed. The seller picks a duration,
+              pays, and the slot expires automatically.
+            </p>
+            <p className="mt-3 inline-flex rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700 ring-1 ring-amber-200">
+              ⚡ Tola's Kitchen · 5 days left
+            </p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {boostPlans.map((plan) => (
+              <div
+                key={plan.id}
+                className={`relative rounded-xl border p-3 ${
+                  plan.popular ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500' : 'border-gray-200'
+                }`}
+              >
+                {plan.popular && (
+                  <span className="absolute right-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-bold uppercase text-amber-950">
+                    Popular
+                  </span>
+                )}
+                <span className="block text-sm font-bold text-gray-900">{plan.label}</span>
+                <span className="mt-1 block text-lg font-extrabold text-brand-700">{naira(plan.price)}</span>
+                <span className="mt-0.5 block text-[11px] text-gray-500">{plan.note}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </Section>
 
@@ -258,7 +308,7 @@ const Preview = () => {
               key={product.id}
               product={product}
               onAdd={() => {}}
-              onTrade={() => {}}
+              onTrade={setTradeProduct}
               onOpen={setSheetProduct}
               orderingDisabled={index === 3}
             />
@@ -358,7 +408,7 @@ const Preview = () => {
         </div>
       </Section>
 
-      <Section title="Order tracking" note="Timeline, ETA, note, promo saving, WhatsApp chat and Reorder">
+      <Section title="Order tracking" note="Timeline, ETA, note, promo saving and Reorder">
         <article className="rounded-2xl border border-gray-100 bg-white p-4 shadow-card">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
@@ -405,14 +455,6 @@ const Preview = () => {
           <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">📝 {order.note}</p>
           <p className="mt-1 text-xs font-medium text-brand-700">⏱ {prepTimeLabel(order.prepTime, order.fulfilment)}</p>
           <p className="mt-1 text-xs font-semibold text-emerald-700">🎟️ FRESHER10 saved you ₦250</p>
-          <a
-            href="https://wa.me/2348031234567"
-            target="_blank"
-            rel="noreferrer"
-            className="mt-2 inline-block text-xs font-semibold text-emerald-700 hover:underline"
-          >
-            💬 Chat vendor on WhatsApp
-          </a>
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
@@ -494,7 +536,7 @@ const Preview = () => {
       </Section>
 
       <Section title="Shop settings" note="Prep time and a vendor promo code">
-        <div className="grid gap-3 rounded-2xl border border-gray-100 bg-white p-5 shadow-card sm:grid-cols-3">
+        <div className="grid gap-3 rounded-2xl border border-gray-100 bg-white p-5 shadow-card sm:grid-cols-2">
           <div>
             <span className="mb-1 block text-sm font-medium text-gray-700">Delivery fee (₦, 0 = pickup only)</span>
             <div className="rounded-xl border border-gray-300 px-3 py-2 text-sm">500</div>
@@ -502,10 +544,6 @@ const Preview = () => {
           <div>
             <span className="mb-1 block text-sm font-medium text-gray-700">Prep time (minutes)</span>
             <div className="rounded-xl border border-gray-300 px-3 py-2 text-sm">20</div>
-          </div>
-          <div>
-            <span className="mb-1 block text-sm font-medium text-gray-700">WhatsApp number</span>
-            <div className="rounded-xl border border-gray-300 px-3 py-2 text-sm">0803 123 4567</div>
           </div>
         </div>
         <div className="mt-3 rounded-2xl border border-gray-100 bg-white p-5 shadow-card">
@@ -534,9 +572,19 @@ const Preview = () => {
         product={sheetProduct}
         onClose={() => setSheetProduct(null)}
         onAdd={() => setSheetProduct(null)}
-        onTrade={() => {}}
+        onTrade={(product) => {
+          setSheetProduct(null);
+          setTradeProduct(product);
+        }}
         onOpenShop={() => setSheetProduct(null)}
         orderingDisabled={false}
+      />
+
+      <TradeRequestModal
+        product={tradeProduct}
+        open={Boolean(tradeProduct)}
+        onClose={() => setTradeProduct(null)}
+        demo
       />
 
       <ReviewModal

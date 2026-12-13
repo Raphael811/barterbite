@@ -59,7 +59,6 @@ export const useProducts = (universityId) => {
       const created = await addDoc(collection(db, PRODUCTS_COLLECTION), {
         shopId: shop.id,
         shopName: shop.name,
-        shopWhatsapp: shop.whatsapp || null,
         shopOwnerId: user.uid,
         universityId: shop.universityId,
         name: draft.name.trim(),
