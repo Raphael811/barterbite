@@ -26,8 +26,33 @@ describe('ProductSheet', () => {
     expect(html).toContain('Add 1 to cart');
   });
 
-  it('renders a trade action for swap items', () => {
+  it('renders portion choices and starts on the first portion', () => {
     const html = renderToStaticMarkup(
+      <ProductSheet
+        product={{
+          ...jollof,
+          name: 'Jollof Rice',
+          price: 1200,
+          variants: [
+            { id: 'small', label: 'Small', price: 1200 },
+            { id: 'medium', label: 'Medium', price: 1800 },
+          ],
+        }}
+        onClose={() => {}}
+        onAdd={() => {}}
+        onTrade={() => {}}
+        onOpenShop={() => {}}
+      />
+    );
+
+    expect(html).toContain('Choose a portion');
+    expect(html).toContain('Small');
+    expect(html).toContain('Medium');
+    expect(html).toContain('₦1,200');
+    expect(html).toContain('Add 1 to cart');
+  });
+
+  it('renders a trade action for swap items', () => {    const html = renderToStaticMarkup(
       <ProductSheet
         product={{ ...jollof, kind: 'trade', price: 0 }}
         onClose={() => {}}

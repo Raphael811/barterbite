@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import EmptyState from '../components/EmptyState';
 import BoostPanel from '../components/BoostPanel';
 import ErrorBanner from '../components/ErrorBanner';
+import OrderChat from '../components/OrderChat';
 import { useCampus } from '../contexts/CampusContext';
 import { productCategories } from '../data/categories';
 import { campusSpots } from '../data/universities';
@@ -14,6 +15,7 @@ import { summarizeOrders } from '../lib/analytics';
 import { isBoosted } from '../lib/boosts';
 import { prepTimeLabel } from '../lib/eta';
 import { normalizePromoCode } from '../lib/promo';
+import { parseVariants } from '../lib/variants';
 import { uploadImage } from '../utils/uploadImage';
 
 const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
@@ -195,6 +197,7 @@ const ShopSetup = ({ user, onCreate, defaultUniversityId, actionError, onDismiss
 
 const ProductForm = ({ shop, user, onCreate }) => {
   const [form, setForm] = useState({ name: '', description: '', price: '', kind: 'sale', category: 'food' });
+  const [portions, setPortions] = useState('');
   const [imageFile, setImageFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -204,14 +207,28 @@ const ProductForm = ({ shop, user, onCreate }) => {
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (form.name.trim().length < 2) return setError('Give the product a name.');
-    if (form.kind === 'sale' && !(Number(form.price) > 0)) return setError('Set a price for a sale item.');
+
+    const variants = form.kind === 'sale' ? parseVariants(portions) : [];
+    if (form.kind === 'sale' && portions.trim() && variants.length === 0) {
+      return setError('Portions should look like “Small: 1200” — one per line.');
+    }
+    if (form.kind === 'sale' && variants.length === 0 && !(Number(form.price) > 0)) {
+      return setError('Set a price, or add portions with their own prices.');
+    }
 
     setBusy(true);
     setError(null);
     try {
       const imageUrl = imageFile ? await uploadImage(imageFile, user.uid, 'products') : null;
-      await onCreate({ ...form, price: form.kind === 'trade' ? 0 : form.price, imageUrl }, shop, user);
+      const basePrice =
+        form.kind === 'trade'
+          ? 0
+          : variants.length > 0
+            ? Math.min(...variants.map((variant) => variant.price))
+            : form.price;
+      await onCreate({ ...form, price: basePrice, variants, imageUrl }, shop, user);
       setForm({ name: '', description: '', price: '', kind: 'sale', category: 'food' });
+      setPortions('');
       setImageFile(null);
       event.target.reset();
     } catch (submitError) {
@@ -286,6 +303,26 @@ const ProductForm = ({ shop, user, onCreate }) => {
         />
       </div>
 
+      {form.kind === 'sale' && (
+        <div>
+          <label htmlFor="product-portions" className="mb-1 block text-sm font-medium text-gray-700">
+            Portions / sizes (optional)
+          </label>
+          <textarea
+            id="product-portions"
+            rows={3}
+            value={portions}
+            onChange={(event) => setPortions(event.target.value)}
+            placeholder={'Small: 1200\nMedium: 1800\nLarge: 2400'}
+            className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+          />
+          <p className="mt-1 text-[11px] text-gray-400">
+            One portion per line as “name: price”. Buyers pick a size in the product sheet; leave
+            it empty for a single price.
+          </p>
+        </div>
+      )}
+
       <textarea
         rows={2}
         value={form.description}
@@ -306,8 +343,11 @@ const ProductForm = ({ shop, user, onCreate }) => {
   );
 };
 
-const SellerOrders = ({ orders, loading, onStatus }) => (
-  <div className="space-y-3">
+const SellerOrders = ({ orders, loading, onStatus, user }) => {
+  const [chatOrder, setChatOrder] = useState(null);
+
+  return (
+    <div className="space-y-3">
     {loading ? (
       <div className="h-28 animate-pulse rounded-2xl bg-white" />
     ) : orders.length === 0 ? (
@@ -329,9 +369,10 @@ const SellerOrders = ({ orders, loading, onStatus }) => (
 
           <ul className="mt-2 space-y-1 text-sm text-gray-700">
             {order.items?.map((item) => (
-              <li key={item.productId} className="flex justify-between gap-2">
+              <li key={`${item.productId}-${item.variantId ?? 'base'}`} className="flex justify-between gap-2">
                 <span className="truncate">
                   {item.qty} × {item.name}
+                  {item.variantLabel ? ` · ${item.variantLabel}` : ''}
                 </span>
                 <span>₦{(item.price * item.qty).toLocaleString()}</span>
               </li>
@@ -340,7 +381,7 @@ const SellerOrders = ({ orders, loading, onStatus }) => (
 
           <p className="mt-2 text-xs text-gray-500">
             {order.kind === 'trade'
-              ? '🤝 Trade request — contact the buyer to agree the swap.'
+              ? '🤝 Trade request — chat with the buyer here to agree the swap.'
               : `${order.fulfilment === 'delivery' ? `🛵 Deliver to: ${order.address}` : `📌 Pickup: ${order.pickupPoint}`} · ${
                   order.paymentStatus === 'paid'
                     ? 'Paid'
@@ -362,6 +403,13 @@ const SellerOrders = ({ orders, loading, onStatus }) => (
             <span className="text-sm font-bold text-gray-900">
               {order.kind === 'trade' ? 'Swap' : naira(order.total)}
             </span>
+            <button
+              type="button"
+              onClick={() => setChatOrder(order)}
+              className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-100"
+            >
+              {order.kind === 'trade' ? '💬 Chat about swap' : '💬 Message buyer'}
+            </button>
             {order.status === 'placed' && (
               <button
                 type="button"
@@ -411,8 +459,17 @@ const SellerOrders = ({ orders, loading, onStatus }) => (
         </article>
       ))
     )}
+
+    <OrderChat
+      order={chatOrder}
+      user={user}
+      role="vendor"
+      open={Boolean(chatOrder)}
+      onClose={() => setChatOrder(null)}
+    />
   </div>
-);
+  );
+};
 
 const ShopSettings = ({ shop, onSave }) => {
   const [fee, setFee] = useState(String(shop.deliveryFee ?? 0));
@@ -748,7 +805,12 @@ const SellerDashboard = ({ onOpenAuth }) => {
         )}
 
         {tab === 'orders' && (
-          <SellerOrders orders={orders} loading={ordersLoading} onStatus={updateOrderStatus} />
+          <SellerOrders
+            orders={orders}
+            loading={ordersLoading}
+            onStatus={updateOrderStatus}
+            user={user}
+          />
         )}
 
         {tab === 'insights' && (

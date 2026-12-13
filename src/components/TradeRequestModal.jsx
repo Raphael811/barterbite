@@ -118,10 +118,11 @@ const TradeRequestModal = ({ product, open, onClose, onViewOrders, demo = false 
             </div>
             <h2 className="mt-3 text-lg font-bold text-gray-900">Trade request sent</h2>
             <p className="mt-1 text-sm text-gray-600">
-              {product.shopName} will see your offer and contact you on the number you shared.
+              {product.shopName} has your offer. Continue in the order chat to agree the swap.
             </p>
             <p className="mt-2 text-xs text-gray-500">
-              Your number is only shared with this vendor for this request — theirs stays private.
+              Your number is only visible to this vendor for this request — theirs stays private,
+              and every message stays on BarterBite.
             </p>
             {demo && (
               <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">

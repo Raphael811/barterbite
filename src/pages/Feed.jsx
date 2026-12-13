@@ -78,12 +78,13 @@ const Feed = ({ onOpenAuth }) => {
 
   const openShop = (shopId) => navigate(`/shop/${shopId}`);
 
-  const handleAdd = (product, quantity = 1) => {
-    const replaced = addItem(product, quantity);
+  const handleAdd = (product, quantity = 1, variant = null) => {
+    const replaced = addItem(product, quantity, variant);
+    const label = variant ? `${product.name} (${variant.label})` : product.name;
     setNotice(
       replaced
         ? `Cart cleared — ${product.shopName} order started. One vendor per order.`
-        : `${quantity > 1 ? `${quantity} × ` : ''}${product.name} added to cart.`
+        : `${quantity > 1 ? `${quantity} × ` : ''}${label} added to cart.`
     );
   };
 

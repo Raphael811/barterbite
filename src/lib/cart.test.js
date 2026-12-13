@@ -71,6 +71,23 @@ describe('addToCart', () => {
 
     expect(first.items).toHaveLength(1);
   });
+
+  it('keeps different portions of one product on separate lines', () => {
+    const first = addToCart(emptyCart, jollof, 1, { id: 'small', label: 'Small', price: 1200 }).cart;
+    const { cart } = addToCart(first, jollof, 2, { id: 'large', label: 'Large', price: 2400 });
+
+    expect(cart.items).toHaveLength(2);
+    expect(cart.items[0]).toMatchObject({ lineId: 'p1::small', variantLabel: 'Small', price: 1200 });
+    expect(cart.items[1]).toMatchObject({ lineId: 'p1::large', variantLabel: 'Large', price: 2400, qty: 2 });
+  });
+
+  it('merges the same portion instead of duplicating it', () => {
+    const first = addToCart(emptyCart, jollof, 1, { id: 'small', label: 'Small', price: 1200 }).cart;
+    const { cart } = addToCart(first, jollof, 1, { id: 'small', label: 'Small', price: 1200 });
+
+    expect(cart.items).toHaveLength(1);
+    expect(cart.items[0].qty).toBe(2);
+  });
 });
 
 describe('setItemQuantity', () => {
@@ -86,6 +103,18 @@ describe('setItemQuantity', () => {
     const next = setItemQuantity(cart, 'p1', 0);
 
     expect(next.items).toEqual([]);
+  });
+
+  it('updates and removes a specific portion line', () => {
+    const first = addToCart(emptyCart, jollof, 1, { id: 'small', label: 'Small', price: 1200 }).cart;
+    const cart = addToCart(first, jollof, 1, { id: 'large', label: 'Large', price: 2400 }).cart;
+    const updated = setItemQuantity(cart, 'p1::small', 3);
+
+    expect(updated.items.find((item) => item.lineId === 'p1::small').qty).toBe(3);
+    expect(updated.items.find((item) => item.lineId === 'p1::large').qty).toBe(1);
+
+    const removed = setItemQuantity(updated, 'p1::small', 0);
+    expect(removed.items.map((item) => item.lineId)).toEqual(['p1::large']);
   });
 });
 
@@ -128,5 +157,24 @@ describe('cartProductsFromOrder', () => {
 
   it('handles an order without items', () => {
     expect(cartProductsFromOrder()).toEqual([]);
+  });
+
+  it('keeps the chosen portion when rebuilding a past order', () => {
+    const [product] = cartProductsFromOrder({
+      shopId: 's1',
+      shopName: "Tola's Kitchen",
+      universityId: 'unilag',
+      items: [
+        { productId: 'p1', variantId: 'medium', variantLabel: 'Medium', name: 'Jollof Rice', price: 1800, qty: 1 },
+      ],
+    });
+
+    expect(product).toMatchObject({
+      id: 'p1',
+      lineId: 'p1::medium',
+      variantId: 'medium',
+      variantLabel: 'Medium',
+      price: 1800,
+    });
   });
 });

@@ -64,6 +64,7 @@ export const useProducts = (universityId) => {
         name: draft.name.trim(),
         description: draft.description.trim(),
         price: Number(draft.price) || 0,
+        variants: Array.isArray(draft.variants) ? draft.variants : [],
         kind: draft.kind,
         category: draft.category,
         imageUrl: draft.imageUrl || null,

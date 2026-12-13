@@ -1,12 +1,23 @@
 // Pure cart helpers. Kept separate from React so the single-vendor rule and
 // totals can be unit tested without a DOM.
+import { variantPrice } from './variants';
 
 export const emptyCart = { shop: null, items: [] };
 
-const toCartItem = (product, quantity) => ({
+// A product can be sold in several portions, so each cart line needs its own id
+// rather than just the product id.
+export const cartLineId = (productId, variantId) =>
+  variantId ? `${productId}::${variantId}` : productId;
+
+const lineIdOf = (item) => item.lineId ?? cartLineId(item.productId, item.variantId);
+
+const toCartItem = (product, quantity, variant) => ({
   productId: product.id,
+  lineId: cartLineId(product.id, variant?.id),
+  variantId: variant?.id ?? null,
+  variantLabel: variant?.label ?? null,
   name: product.name,
-  price: Number(product.price) || 0,
+  price: variantPrice(product, variant),
   imageUrl: product.imageUrl || null,
   qty: quantity,
 });
@@ -16,7 +27,7 @@ const toCartItem = (product, quantity) => ({
  * adding from a different shop clears what was there and starts over.
  * Returns the next cart plus whether an existing vendor was replaced.
  */
-export const addToCart = (cart, product, quantity = 1) => {
+export const addToCart = (cart, product, quantity = 1, variant = null) => {
   const current = cart ?? emptyCart;
   const shop = {
     shopId: product.shopId,
@@ -28,28 +39,25 @@ export const addToCart = (cart, product, quantity = 1) => {
   const replaced = Boolean(current.shop) && !sameShop;
   const baseItems = sameShop ? current.items : [];
 
-  const existing = baseItems.find((item) => item.productId === product.id);
+  const lineId = cartLineId(product.id, variant?.id);
+  const existing = baseItems.find((item) => lineIdOf(item) === lineId);
   const items = existing
-    ? baseItems.map((item) =>
-        item.productId === product.id ? { ...item, qty: item.qty + quantity } : item
-      )
-    : [...baseItems, toCartItem(product, quantity)];
+    ? baseItems.map((item) => (lineIdOf(item) === lineId ? { ...item, qty: item.qty + quantity } : item))
+    : [...baseItems, toCartItem(product, quantity, variant)];
 
   return { cart: { shop, items }, replaced };
 };
 
-/** Set an item's quantity; a quantity of zero or less removes it. */
-export const setItemQuantity = (cart, productId, quantity) => {
+/** Set a cart line's quantity; a quantity of zero or less removes it. */
+export const setItemQuantity = (cart, lineId, quantity) => {
   const current = cart ?? emptyCart;
 
   return {
     ...current,
     items:
       quantity <= 0
-        ? current.items.filter((item) => item.productId !== productId)
-        : current.items.map((item) =>
-            item.productId === productId ? { ...item, qty: quantity } : item
-          ),
+        ? current.items.filter((item) => lineIdOf(item) !== lineId)
+        : current.items.map((item) => (lineIdOf(item) === lineId ? { ...item, qty: quantity } : item)),
   };
 };
 
@@ -70,6 +78,9 @@ export const cartTotals = (cart) => {
 export const cartProductsFromOrder = (order) =>
   (order?.items ?? []).map((item) => ({
     id: item.productId,
+    lineId: cartLineId(item.productId, item.variantId),
+    variantId: item.variantId ?? null,
+    variantLabel: item.variantLabel ?? null,
     name: item.name,
     price: Number(item.price) || 0,
     qty: Number(item.qty) || 1,

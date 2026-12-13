@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import BoostPanel from '../components/BoostPanel';
+import OrderChat from '../components/OrderChat';
 import ProductCard from '../components/ProductCard';
 import ProductSheet from '../components/ProductSheet';
 import ReviewModal from '../components/ReviewModal';
@@ -64,9 +65,40 @@ const shops = [
 const products = [
   {
     id: 'demo-jollof',
-    name: 'Jollof Rice & Chicken',
-    description: 'Smoky party jollof, grilled chicken and fried plantain.',
-    price: 2500,
+    name: 'Jollof Rice',
+    description: 'Smoky party jollof — pick the portion that fits your appetite.',
+    price: 1200,
+    variants: [
+      { id: 'small', label: 'Small', price: 1200 },
+      { id: 'medium', label: 'Medium', price: 1800 },
+      { id: 'large', label: 'Large', price: 2400 },
+    ],
+    kind: 'sale',
+    category: 'food',
+    shopId: 'demo-tolas',
+    shopName: "Tola's Kitchen",
+    shopOwnerId: 'demo-owner',
+    universityId: 'unilag',
+    available: true,
+  },
+  {
+    id: 'demo-chicken',
+    name: 'Grilled Chicken',
+    description: 'One well-seasoned quarter chicken, grilled to order.',
+    price: 1000,
+    kind: 'sale',
+    category: 'food',
+    shopId: 'demo-tolas',
+    shopName: "Tola's Kitchen",
+    shopOwnerId: 'demo-owner',
+    universityId: 'unilag',
+    available: true,
+  },
+  {
+    id: 'demo-turkey',
+    name: 'Peppered Turkey',
+    description: 'A separate turkey portion — add it to any rice order.',
+    price: 1500,
     kind: 'sale',
     category: 'food',
     shopId: 'demo-tolas',
@@ -118,6 +150,8 @@ const products = [
 
 const order = {
   id: 'demo-order',
+  buyerId: 'demo-buyer',
+  buyerName: 'Amaka O.',
   shopId: 'demo-tolas',
   shopName: "Tola's Kitchen",
   shopOwnerId: 'demo-owner',
@@ -128,12 +162,13 @@ const order = {
   pickupPoint: null,
   note: 'Extra pepper, please. Call when you reach the gate.',
   prepTime: 20,
-  discount: 250,
+  discount: 360,
   promoCode: 'FRESHER10',
-  total: 3050,
+  total: 3740,
   items: [
-    { productId: 'demo-jollof', name: 'Jollof Rice & Chicken', price: 2500, qty: 1 },
-    { productId: 'demo-chapman', name: 'Chapman (50cl)', price: 800, qty: 1 },
+    { productId: 'demo-jollof', variantId: 'medium', variantLabel: 'Medium', name: 'Jollof Rice', price: 1800, qty: 1 },
+    { productId: 'demo-chicken', variantId: null, variantLabel: null, name: 'Grilled Chicken', price: 1000, qty: 1 },
+    { productId: 'demo-chapman', variantId: null, variantLabel: null, name: 'Chapman (50cl)', price: 800, qty: 1 },
   ],
 };
 
@@ -273,7 +308,7 @@ const Preview = () => {
         </div>
       </Section>
 
-      <Section title="Product cards" note="Sale, trade, sold out and closed-shop states">
+      <Section title="Product cards" note="Portions, sale, trade, sold out and closed-shop states">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {products.map((product, index) => (
             <ProductCard
@@ -282,13 +317,13 @@ const Preview = () => {
               onAdd={() => {}}
               onTrade={setTradeProduct}
               onOpen={setSheetProduct}
-              orderingDisabled={index === 3}
+              orderingDisabled={index === 5}
             />
           ))}
         </div>
         <p className="mt-2 text-xs text-gray-500">
-          Tap any card to open the real product sheet, including quantity, share link, trade and
-          closed-shop handling.
+          Jollof has Small / Medium / Large portions, while chicken and turkey are their own cards.
+          Tap any card to open the real product sheet.
         </p>
       </Section>
 
@@ -298,9 +333,13 @@ const Preview = () => {
             <div className="rounded-xl bg-gray-50 p-3">
               <ul className="space-y-1 text-sm">
                 {order.items.map((item) => (
-                  <li key={item.productId} className="flex justify-between gap-2 text-gray-700">
+                  <li
+                    key={`${item.productId}-${item.variantId ?? 'base'}`}
+                    className="flex justify-between gap-2 text-gray-700"
+                  >
                     <span className="truncate">
                       {item.qty} × {item.name}
+                      {item.variantLabel ? ` · ${item.variantLabel}` : ''}
                     </span>
                     <span className="shrink-0 font-medium">{naira(item.price * item.qty)}</span>
                   </li>
@@ -309,7 +348,7 @@ const Preview = () => {
               <div className="mt-2 space-y-1 border-t border-gray-200 pt-2 text-sm">
                 <div className="flex justify-between text-gray-600">
                   <span>Subtotal</span>
-                  <span>{naira(3300)}</span>
+                  <span>{naira(3600)}</span>
                 </div>
                 <div className="flex justify-between text-gray-600">
                   <span>Delivery</span>
@@ -317,11 +356,11 @@ const Preview = () => {
                 </div>
                 <div className="flex justify-between text-emerald-700">
                   <span>Promo (FRESHER10)</span>
-                  <span>−{naira(250)}</span>
+                  <span>−{naira(360)}</span>
                 </div>
                 <div className="flex justify-between font-bold text-gray-900">
                   <span>Total</span>
-                  <span>{naira(3550)}</span>
+                  <span>{naira(3740)}</span>
                 </div>
               </div>
               <p className="mt-2 text-[11px] font-medium text-brand-700">
@@ -341,7 +380,7 @@ const Preview = () => {
                   Remove
                 </span>
               </div>
-              <p className="mt-1 text-xs font-semibold text-emerald-700">FRESHER10 applied — ₦250 off your order.</p>
+              <p className="mt-1 text-xs font-semibold text-emerald-700">FRESHER10 applied — ₦360 off your order.</p>
             </div>
           </div>
 
@@ -410,9 +449,13 @@ const Preview = () => {
 
           <ul className="mt-3 space-y-1 text-sm text-gray-700">
             {order.items.map((item) => (
-              <li key={item.productId} className="flex justify-between gap-2">
+              <li
+                key={`${item.productId}-${item.variantId ?? 'base'}`}
+                className="flex justify-between gap-2"
+              >
                 <span className="truncate">
                   {item.qty} × {item.name}
+                  {item.variantLabel ? ` · ${item.variantLabel}` : ''}
                 </span>
                 <span className="shrink-0">{naira(item.price * item.qty)}</span>
               </li>
@@ -426,7 +469,7 @@ const Preview = () => {
 
           <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">📝 {order.note}</p>
           <p className="mt-1 text-xs font-medium text-brand-700">⏱ {prepTimeLabel(order.prepTime, order.fulfilment)}</p>
-          <p className="mt-1 text-xs font-semibold text-emerald-700">🎟️ FRESHER10 saved you ₦250</p>
+          <p className="mt-1 text-xs font-semibold text-emerald-700">🎟️ FRESHER10 saved you ₦360</p>
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
@@ -438,6 +481,28 @@ const Preview = () => {
             <span className="text-xs font-semibold text-gray-400">Rate after completion</span>
           </div>
         </article>
+      </Section>
+
+      <Section title="Order chat (no phone numbers)" note="Buyer ↔ vendor messages stay inside BarterBite">
+        <div className="grid gap-4 lg:grid-cols-[1fr,26rem]">
+          <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-card">
+            <h3 className="text-lg font-extrabold text-gray-900">Talk about the order, not WhatsApp</h3>
+            <p className="mt-1 text-sm text-gray-600">
+              Every order has its own thread. Buyers and vendors can agree swaps, delivery details
+              and substitutions without either side seeing the other’s phone number.
+            </p>
+            <ul className="mt-3 space-y-1.5 text-sm text-gray-600">
+              <li>🔒 Phone numbers stay private — chat is the only channel</li>
+              <li>🤝 Trade requests use the same thread to agree the swap</li>
+              <li>🧾 Messages are tied to one order, so context never gets lost</li>
+            </ul>
+            <p className="mt-4 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+              Try typing below — this demo appends locally only
+            </p>
+          </div>
+
+          <OrderChat order={order} user={null} role="buyer" embedded demo />
+        </div>
       </Section>
 
       <Section title="Reviews" note={`Average ${rating.toFixed(1)} from ${reviews.length} completed orders`}>
@@ -491,7 +556,7 @@ const Preview = () => {
           <h3 className="text-sm font-bold text-gray-900">Top sellers</h3>
           <ul className="mt-3 space-y-2">
             {[
-              ['Jollof Rice & Chicken', 18],
+              ['Jollof Rice', 18],
               ['Chapman (50cl)', 11],
               ['Puff-puff (6 pieces)', 7],
             ].map(([name, qty], index) => (

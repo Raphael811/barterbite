@@ -1,15 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { categoryEmoji, categoryLabel } from '../data/categories';
+import { variantsOf, variantPrice } from '../lib/variants';
 
 const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
 const ProductSheet = ({ product, onClose, onAdd, onTrade, onOpenShop, orderingDisabled = false }) => {
   const [quantity, setQuantity] = useState(1);
+  const [variantId, setVariantId] = useState('');
   const [shared, setShared] = useState(false);
+
+  const variants = variantsOf(product);
 
   useEffect(() => {
     setQuantity(1);
     setShared(false);
+    setVariantId(variantsOf(product)[0]?.id ?? '');
   }, [product?.id]);
 
   useEffect(() => {
@@ -25,6 +30,8 @@ const ProductSheet = ({ product, onClose, onAdd, onTrade, onOpenShop, orderingDi
 
   const isTrade = product.kind === 'trade';
   const unavailable = product.available === false;
+  const selectedVariant = variants.find((variant) => variant.id === variantId) ?? variants[0] ?? null;
+  const unitPrice = variantPrice(product, selectedVariant);
 
   const handleShare = async () => {
     const url = `${window.location.origin}/shop/${product.shopId}?product=${product.id}`;
@@ -108,8 +115,35 @@ const ProductSheet = ({ product, onClose, onAdd, onTrade, onOpenShop, orderingDi
             {shared && <span className="text-xs font-semibold text-emerald-600">Link copied</span>}
           </div>
 
+          {!isTrade && variants.length > 0 && (
+            <div className="border-t border-gray-100 pt-4">
+              <p className="text-sm font-semibold text-gray-900">Choose a portion</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {variants.map((variant) => {
+                  const selected = variant.id === selectedVariant?.id;
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      onClick={() => setVariantId(variant.id)}
+                      aria-pressed={selected}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold ${
+                        selected
+                          ? 'border-brand-500 bg-brand-50 text-brand-700 ring-1 ring-brand-500'
+                          : 'border-gray-200 text-gray-600 hover:border-brand-300'
+                      }`}
+                    >
+                      <span className="block">{variant.label}</span>
+                      <span className="block text-[11px] font-bold">{naira(variant.price)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-between border-t border-gray-100 pt-4">
-            <span className="text-lg font-extrabold text-gray-900">{isTrade ? 'Swap' : naira(product.price)}</span>
+            <span className="text-lg font-extrabold text-gray-900">{isTrade ? 'Swap' : naira(unitPrice)}</span>
 
             {!isTrade && (
               <div className="flex items-center gap-2">
@@ -150,7 +184,7 @@ const ProductSheet = ({ product, onClose, onAdd, onTrade, onOpenShop, orderingDi
               type="button"
               disabled={unavailable || orderingDisabled}
               onClick={() => {
-                onAdd(product, quantity);
+                onAdd(product, quantity, selectedVariant);
                 onClose();
               }}
               className="w-full rounded-xl bg-brand-500 px-4 py-3 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-60"
@@ -159,7 +193,7 @@ const ProductSheet = ({ product, onClose, onAdd, onTrade, onOpenShop, orderingDi
                 ? 'Shop closed — try later'
                 : unavailable
                   ? 'Sold out'
-                  : `Add ${quantity} to cart · ${naira(Number(product.price) * quantity)}`}
+                  : `Add ${quantity} to cart · ${naira(unitPrice * quantity)}`}
             </button>
           )}
 

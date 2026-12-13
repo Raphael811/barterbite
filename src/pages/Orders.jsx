@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import EmptyState from '../components/EmptyState';
 import ErrorBanner from '../components/ErrorBanner';
+import OrderChat from '../components/OrderChat';
 import ReviewModal from '../components/ReviewModal';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../hooks/useAuth';
@@ -34,6 +35,7 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
   const { reviewByOrderId, error: reviewsError } = useBuyerReviews(user);
   const { updateOrderStatus } = useOrders();
   const [reviewOrder, setReviewOrder] = useState(null);
+  const [chatOrder, setChatOrder] = useState(null);
   const [notice, setNotice] = useState(null);
 
   useEffect(() => {
@@ -51,7 +53,10 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
 
     let replaced = false;
     products.forEach((product) => {
-      replaced = addItem(product, product.qty) || replaced;
+      const variant = product.variantId
+        ? { id: product.variantId, label: product.variantLabel, price: product.price }
+        : null;
+      replaced = addItem(product, product.qty, variant) || replaced;
     });
 
     setNotice({
@@ -198,16 +203,17 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
 
                 {!cancelled && order.kind === 'trade' && (
                   <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-                    🤝 The vendor will contact you to agree the swap. Your contact details are only
-                    shared with this vendor.
+                    🤝 Chat with the vendor here to agree the swap — no phone numbers or WhatsApp
+                    needed.
                   </p>
                 )}
 
                 <ul className="mt-3 space-y-1 text-sm text-gray-700">
                   {order.items?.map((item) => (
-                    <li key={item.productId} className="flex justify-between gap-2">
+                    <li key={`${item.productId}-${item.variantId ?? 'base'}`} className="flex justify-between gap-2">
                       <span className="truncate">
                         {item.qty} × {item.name}
+                        {item.variantLabel ? ` · ${item.variantLabel}` : ''}
                       </span>
                       <span className="shrink-0">₦{(item.price * item.qty).toLocaleString()}</span>
                     </li>
@@ -256,6 +262,13 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
                         ↻ Reorder
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => setChatOrder(order)}
+                      className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-100"
+                    >
+                      {order.kind === 'trade' ? '💬 Chat about swap' : '💬 Message vendor'}
+                    </button>
                     {order.status === 'placed' && (
                       <button
                         type="button"
@@ -287,6 +300,14 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
           })}
         </ul>
       )}
+
+      <OrderChat
+        order={chatOrder}
+        user={user}
+        role="buyer"
+        open={Boolean(chatOrder)}
+        onClose={() => setChatOrder(null)}
+      />
 
       <ReviewModal
         order={reviewOrder}

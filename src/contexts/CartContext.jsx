@@ -37,8 +37,8 @@ export const CartProvider = ({ children }) => {
 
   // One vendor per order, like Chowdeck. Returns "replaced" when another shop was cleared.
   const addItem = useCallback(
-    (product, quantity = 1) => {
-      const { cart: next, replaced } = addToCart(cartRef.current, product, quantity);
+    (product, quantity = 1, variant = null) => {
+      const { cart: next, replaced } = addToCart(cartRef.current, product, quantity, variant);
       commit(next);
       return replaced;
     },
@@ -46,11 +46,11 @@ export const CartProvider = ({ children }) => {
   );
 
   const setQuantity = useCallback(
-    (productId, quantity) => commit(setItemQuantity(cartRef.current, productId, quantity)),
+    (lineId, quantity) => commit(setItemQuantity(cartRef.current, lineId, quantity)),
     [commit]
   );
 
-  const removeItem = useCallback((productId) => setQuantity(productId, 0), [setQuantity]);
+  const removeItem = useCallback((lineId) => setQuantity(lineId, 0), [setQuantity]);
 
   const clearCart = useCallback(() => commit(emptyCart), [commit]);
 

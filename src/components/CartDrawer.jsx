@@ -33,7 +33,10 @@ const CartDrawer = ({ open, onClose, onCheckout }) => {
           ) : (
             <ul className="space-y-3">
               {items.map((item) => (
-                <li key={item.productId} className="flex items-center gap-3 rounded-xl border border-gray-100 p-2">
+                <li
+                  key={item.lineId ?? item.productId}
+                  className="flex items-center gap-3 rounded-xl border border-gray-100 p-2"
+                >
                   <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100">
                     {item.imageUrl ? (
                       <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" />
@@ -46,13 +49,16 @@ const CartDrawer = ({ open, onClose, onCheckout }) => {
 
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-gray-900">{item.name}</p>
+                    {item.variantLabel && (
+                      <p className="text-[11px] font-medium text-brand-700">{item.variantLabel}</p>
+                    )}
                     <p className="text-xs text-gray-500">₦{item.price.toLocaleString()}</p>
                   </div>
 
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setQuantity(item.productId, item.qty - 1)}
+                      onClick={() => setQuantity(item.lineId ?? item.productId, item.qty - 1)}
                       className="h-7 w-7 rounded-md border border-gray-200 text-sm font-bold text-gray-700 hover:bg-gray-50"
                       aria-label={`Remove one ${item.name}`}
                     >
@@ -61,7 +67,7 @@ const CartDrawer = ({ open, onClose, onCheckout }) => {
                     <span className="w-5 text-center text-sm font-semibold">{item.qty}</span>
                     <button
                       type="button"
-                      onClick={() => setQuantity(item.productId, item.qty + 1)}
+                      onClick={() => setQuantity(item.lineId ?? item.productId, item.qty + 1)}
                       className="h-7 w-7 rounded-md border border-gray-200 text-sm font-bold text-gray-700 hover:bg-gray-50"
                       aria-label={`Add one ${item.name}`}
                     >
@@ -71,7 +77,7 @@ const CartDrawer = ({ open, onClose, onCheckout }) => {
 
                   <button
                     type="button"
-                    onClick={() => removeItem(item.productId)}
+                    onClick={() => removeItem(item.lineId ?? item.productId)}
                     className="ml-1 text-xs text-gray-400 hover:text-red-600"
                     aria-label={`Remove ${item.name}`}
                   >

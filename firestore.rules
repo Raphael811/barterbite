@@ -61,6 +61,26 @@ service cloud.firestore {
       );
 
       allow delete: if false;
+
+      // Order chat. Buyer and shop owner can read and append; messages are immutable.
+      match /messages/{messageId} {
+        allow read: if signedIn() && (
+          get(/databases/$(database)/documents/orders/$(orderId)).data.buyerId == request.auth.uid
+          || get(/databases/$(database)/documents/orders/$(orderId)).data.shopOwnerId == request.auth.uid
+        );
+
+        allow create: if signedIn()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.body is string
+          && request.resource.data.body.size() > 0
+          && request.resource.data.body.size() <= 500
+          && (
+            get(/databases/$(database)/documents/orders/$(orderId)).data.buyerId == request.auth.uid
+            || get(/databases/$(database)/documents/orders/$(orderId)).data.shopOwnerId == request.auth.uid
+          );
+
+        allow update, delete: if false;
+      }
     }
 
     // Saved vendors. Doc id is `${uid}_${shopId}` so hearts can toggle with a

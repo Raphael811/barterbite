@@ -161,6 +161,8 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
         universityId: shop.universityId,
         items: items.map((item) => ({
           productId: item.productId,
+          variantId: item.variantId ?? null,
+          variantLabel: item.variantLabel ?? null,
           name: item.name,
           price: item.price,
           qty: item.qty,
@@ -295,9 +297,13 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
               <div className="rounded-xl bg-gray-50 p-3">
                 <ul className="space-y-1 text-sm">
                   {items.map((item) => (
-                    <li key={item.productId} className="flex justify-between gap-2 text-gray-700">
+                    <li
+                      key={item.lineId ?? item.productId}
+                      className="flex justify-between gap-2 text-gray-700"
+                    >
                       <span className="truncate">
                         {item.qty} × {item.name}
+                        {item.variantLabel ? ` · ${item.variantLabel}` : ''}
                       </span>
                       <span className="shrink-0 font-medium">{naira(item.price * item.qty)}</span>
                     </li>

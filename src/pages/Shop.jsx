@@ -94,16 +94,17 @@ const Shop = ({ onOpenAuth }) => {
   const rating = averageRating(reviews);
   const isSaved = favoriteIds.has(shopId);
 
-  const handleAdd = (product, quantity = 1) => {
+  const handleAdd = (product, quantity = 1, variant = null) => {
     if (shop.status !== 'open') {
       setNotice('This shop is closed right now — order when they open.');
       return;
     }
-    const replaced = addItem(product, quantity);
+    const replaced = addItem(product, quantity, variant);
+    const label = variant ? `${product.name} (${variant.label})` : product.name;
     setNotice(
       replaced
         ? `Cart cleared — ${product.shopName} order started. One vendor per order.`
-        : `${quantity > 1 ? `${quantity} × ` : ''}${product.name} added to cart.`
+        : `${quantity > 1 ? `${quantity} × ` : ''}${label} added to cart.`
     );
   };
 

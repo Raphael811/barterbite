@@ -21,6 +21,8 @@ to Firestore, so it works even before the security rules are deployed.
 - Shareable shop links (`/shop/:shopId`) and product links (`?product=:id`)
 - Vendor storefront pages with catalogue, pickup points, delivery fee and prep-time estimate
 - Product detail sheet with quantity selection before adding to the cart
+- Portion options (Small/Medium/Large) with their own prices; separate cards for
+  proteins like chicken and turkey, so buyers build the plate they want
 - Cart limited to one vendor per order (adding from another shop starts a new cart)
 - In-app checkout: pickup point or delivery address, phone/email, order note, cash or card
 - Card payments through Paystack Inline (enabled when a public key is set)
@@ -39,6 +41,8 @@ to Firestore, so it works even before the security rules are deployed.
   details are exposed, and vendors cannot be pulled off-platform
 - "Ask to trade" on trade items, which opens an in-app request form (buyer leaves a phone
   number so the vendor can reply)
+- Per-order in-app chat for buyers and vendors — phone numbers stay hidden, trades are
+  agreed in the thread, and everything stays on BarterBite
 - Firestore and Storage security rules under version control
 
 ## Stack
@@ -142,7 +146,8 @@ the only writer of `boostUntil` (see the roadmap).
 | `shopId`, `shopName`, `shopOwnerId` | string | denormalised for cheap reads |
 | `universityId` | string | campus feed filter |
 | `name`, `description` | string | |
-| `price` | number | Naira, `0` for trades |
+| `price` | number | Naira, `0` for trades; lowest portion price when `variants` exist |
+| `variants` | array | optional portions: `{ id, label, price }`, e.g. Small ₦1,200 |
 | `kind` | string | `sale` or `trade` |
 | `category` | string | one of `src/data/categories.js` |
 | `imageUrl` | string \| null | Storage download URL |
@@ -155,19 +160,30 @@ the only writer of `boostUntil` (see the roadmap).
 | --- | --- | --- |
 | `buyerId`, `buyerName`, `buyerPhone`, `buyerEmail` | string | buyer identity for the seller |
 | `shopId`, `shopName`, `shopOwnerId`, `universityId` | string | vendor snapshot |
-| `items` | array | `{ productId, name, price, qty }` |
+| `items` | array | `{ productId, variantId, variantLabel, name, price, qty }` |
 | `subtotal`, `deliveryFee`, `total` | number | Naira |
 | `discount`, `promoCode` | number, string \| null | promo applied at checkout |
 | `prepTime` | number | vendor prep-time snapshot in minutes |
 | `fulfilment` | string | `pickup` or `delivery` |
 | `pickupPoint`, `address` | string \| null | one of the two |
 | `note` | string \| null | buyer instructions for the vendor |
-| `shopWhatsapp` | string \| null | vendor number snapshot for buyer chat |
 | `paymentMethod` | string | `cash` or `paystack` |
 | `paymentStatus` | string | `unpaid` or `paid` |
 | `paymentReference` | string \| null | Paystack reference |
 | `status` | string | `placed`, `accepted`, `ready`, `completed`, `cancelled` |
 | `createdAt`, `updatedAt` | timestamp | server timestamps |
+
+`orders/{orderId}/messages/{messageId}`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `senderId`, `senderName` | string | buyer or shop owner |
+| `senderRole` | string | `buyer` or `vendor` |
+| `body` | string | 1–500 characters |
+| `createdAt` | timestamp | server timestamp |
+
+Chat messages are append-only. The rules only allow the two people on the order to read
+them or add a message as themselves, so no phone number needs to be exchanged.
 
 `favorites/{uid}_{shopId}`
 
@@ -199,13 +215,13 @@ src/
   firebase.js                Firebase init, exports auth / db / storage
   components/                Navbar, BottomNav, AuthModal, CartDrawer,
                              CheckoutSheet, ProductSheet, ReviewModal,
-                             TradeRequestModal, BoostPanel, VendorCard,
+                             TradeRequestModal, BoostPanel, OrderChat, VendorCard,
                              ProductCard, EmptyState, ErrorBanner
   contexts/                  CampusContext, CartContext, FirebaseContext
   data/                      universities, categories
   hooks/                     useAuth, useShops, useProducts, useOrders,
-                             useFavorites, useReviews
-  lib/                       cart, reviews, analytics, eta, promo,
+                             useFavorites, useReviews, useOrderMessages
+  lib/                       cart, reviews, analytics, eta, promo, chat,
                              checkoutPrefs, recentSearches, paystack, boosts
   pages/                     Feed, Shop, Orders, SellerDashboard, Account, Preview
   utils/                     firebaseErrors, uploadImage
@@ -235,6 +251,7 @@ Firebase overrides) in the host's environment settings before building.
 - [x] Reorder, saved checkout details, prep-time ETAs and promo codes
 - [x] Recent searches, "Open now" filter and shareable product links
 - [x] Paid shop boosts with a Sponsored row in the campus feed
+- [x] Per-order in-app chat with no phone-number sharing
 - [ ] Server-side Paystack verification (Cloud Function webhook)
 - [ ] Rider/delivery handoff and live rider tracking
 - [ ] Push/SMS notifications for order status
