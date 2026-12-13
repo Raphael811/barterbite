@@ -120,7 +120,9 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
     if (shopError || !shop) return shopError ?? 'This shop is no longer available.';
     if (shop.status !== 'open') return `${shop.name} is closed right now. Try again when they open.`;
     if (items.length === 0) return 'Your cart is empty.';
-    if (!phone.trim() || phone.replace(/\D/g, '').length < 10) return 'Enter a phone number the seller can call.';
+    if (!phone.trim() || phone.replace(/\D/g, '').length < 10) {
+      return 'Enter a phone number for delivery updates (kept private).';
+    }
     if (fulfilment === 'pickup' && !pickupPoint) return 'Choose a pickup point.';
     if (fulfilment === 'delivery' && address.trim().length < 5) return 'Add the delivery address (hostel, room, landmark).';
     if (paymentMethod === 'paystack' && !email.trim()) return 'Enter an email for the payment receipt.';
@@ -150,37 +152,38 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
       }
 
       const reference = makeReference();
-      const orderId = await createOrder({
-        buyerId: buyer.uid,
-        buyerName: buyer.displayName || 'Student buyer',
-        buyerPhone: phone.trim(),
-        buyerEmail: email.trim() || null,
-        shopId: shop.id,
-        shopName: shop.name,
-        shopOwnerId: shop.ownerId,
-        universityId: shop.universityId,
-        items: items.map((item) => ({
-          productId: item.productId,
-          variantId: item.variantId ?? null,
-          variantLabel: item.variantLabel ?? null,
-          name: item.name,
-          price: item.price,
-          qty: item.qty,
-        })),
-        subtotal,
-        deliveryFee,
-        discount: discount > 0 ? discount : 0,
-        promoCode: discount > 0 ? normalizePromoCode(appliedPromo) : null,
-        total,
-        prepTime: Number(shop.prepTime) || 0,
-        fulfilment,
-        pickupPoint: fulfilment === 'pickup' ? pickupPoint : null,
-        address: fulfilment === 'delivery' ? address.trim() : null,
-        note: note.trim() || null,
-        paymentMethod,
-        paymentStatus: 'unpaid',
-        paymentReference: paymentMethod === 'paystack' ? reference : null,
-      });
+      const orderId = await createOrder(
+        {
+          buyerId: buyer.uid,
+          buyerName: buyer.displayName || 'Student buyer',
+          shopId: shop.id,
+          shopName: shop.name,
+          shopOwnerId: shop.ownerId,
+          universityId: shop.universityId,
+          items: items.map((item) => ({
+            productId: item.productId,
+            variantId: item.variantId ?? null,
+            variantLabel: item.variantLabel ?? null,
+            name: item.name,
+            price: item.price,
+            qty: item.qty,
+          })),
+          subtotal,
+          deliveryFee,
+          discount: discount > 0 ? discount : 0,
+          promoCode: discount > 0 ? normalizePromoCode(appliedPromo) : null,
+          total,
+          prepTime: Number(shop.prepTime) || 0,
+          fulfilment,
+          pickupPoint: fulfilment === 'pickup' ? pickupPoint : null,
+          address: fulfilment === 'delivery' ? address.trim() : null,
+          note: note.trim() || null,
+          paymentMethod,
+          paymentStatus: 'unpaid',
+          paymentReference: paymentMethod === 'paystack' ? reference : null,
+        },
+        { phone: phone.trim(), email: email.trim() || null }
+      );
 
       if (paymentMethod === 'paystack') {
         try {
@@ -444,6 +447,9 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
                     placeholder="080..."
                     className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
                   />
+                  <p className="mt-1 text-[11px] text-gray-400">
+                    Private — shared with the vendor only for delivery, after they accept.
+                  </p>
                 </div>
                 <div>
                   <label htmlFor="checkout-email" className="mb-1 block text-sm font-medium text-gray-700">

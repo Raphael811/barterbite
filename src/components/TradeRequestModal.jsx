@@ -5,7 +5,8 @@ import { readCheckoutPrefs } from '../lib/checkoutPrefs';
 import ErrorBanner from './ErrorBanner';
 
 // Trade offers go through the platform, not WhatsApp. The buyer leaves a phone
-// number so the vendor can reply, but the vendor's number is never exposed.
+// number for platform support, but it is kept private and the vendor replies
+// only through the order chat.
 const TradeRequestModal = ({ product, open, onClose, onViewOrders, demo = false }) => {
   const { user, signInGuest } = useAuth();
   const { createOrder } = useOrders();
@@ -38,7 +39,7 @@ const TradeRequestModal = ({ product, open, onClose, onViewOrders, demo = false 
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (phone.replace(/\D/g, '').length < 10) {
-      setError('Enter a phone number the vendor can reach you on.');
+      setError('Enter a phone number for delivery updates (kept private).');
       return;
     }
 
@@ -60,38 +61,39 @@ const TradeRequestModal = ({ product, open, onClose, onViewOrders, demo = false 
         return;
       }
 
-      await createOrder({
-        buyerId: buyer.uid,
-        buyerName: buyer.displayName || 'Student buyer',
-        buyerPhone: phone.trim(),
-        buyerEmail: buyer.email || null,
-        shopId: product.shopId,
-        shopName: product.shopName,
-        shopOwnerId: product.shopOwnerId,
-        universityId: product.universityId,
-        items: [
-          {
-            productId: product.id,
-            name: product.name,
-            price: 0,
-            qty: 1,
-          },
-        ],
-        subtotal: 0,
-        deliveryFee: 0,
-        discount: 0,
-        promoCode: null,
-        total: 0,
-        prepTime: 0,
-        kind: 'trade',
-        fulfilment: 'pickup',
-        pickupPoint: null,
-        address: null,
-        note: buildTradeNote(product, note),
-        paymentMethod: 'cash',
-        paymentStatus: 'unpaid',
-        paymentReference: null,
-      });
+      await createOrder(
+        {
+          buyerId: buyer.uid,
+          buyerName: buyer.displayName || 'Student buyer',
+          shopId: product.shopId,
+          shopName: product.shopName,
+          shopOwnerId: product.shopOwnerId,
+          universityId: product.universityId,
+          items: [
+            {
+              productId: product.id,
+              name: product.name,
+              price: 0,
+              qty: 1,
+            },
+          ],
+          subtotal: 0,
+          deliveryFee: 0,
+          discount: 0,
+          promoCode: null,
+          total: 0,
+          prepTime: 0,
+          kind: 'trade',
+          fulfilment: 'pickup',
+          pickupPoint: null,
+          address: null,
+          note: buildTradeNote(product, note),
+          paymentMethod: 'cash',
+          paymentStatus: 'unpaid',
+          paymentReference: null,
+        },
+        { phone: phone.trim(), email: buyer.email || null }
+      );
 
       setSent(true);
     } catch (submitError) {
@@ -121,8 +123,7 @@ const TradeRequestModal = ({ product, open, onClose, onViewOrders, demo = false 
               {product.shopName} has your offer. Continue in the order chat to agree the swap.
             </p>
             <p className="mt-2 text-xs text-gray-500">
-              Your number is only visible to this vendor for this request — theirs stays private,
-              and every message stays on BarterBite.
+              Your number stays private — this vendor can only reach you in the BarterBite chat.
             </p>
             {demo && (
               <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
@@ -175,7 +176,7 @@ const TradeRequestModal = ({ product, open, onClose, onViewOrders, demo = false 
                   className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
                 />
                 <p className="mt-1 text-[11px] text-gray-400">
-                  Shared only with this vendor so they can reply. Vendor contact details are never shown.
+                  Kept private — the vendor replies only through BarterBite chat.
                 </p>
               </div>
 

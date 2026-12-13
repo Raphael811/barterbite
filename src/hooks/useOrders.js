@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  addDoc,
   collection,
   doc,
+  getDoc,
   onSnapshot,
   query,
   serverTimestamp,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { friendlyError } from '../utils/firebaseErrors';
 
 export const ORDERS_COLLECTION = 'orders';
+// Buyer contact details live apart from the order so the seller can never read
+// them: only the buyer (and the platform) can open this document.
+export const PRIVATE_CONTACT_DOC = 'contact';
 
 const sortNewestFirst = (rows) =>
   rows.sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0));
@@ -56,15 +60,32 @@ export const useBuyerOrders = (user) => useOrderStream('buyerId', user?.uid);
 export const useSellerOrders = (user) => useOrderStream('shopOwnerId', user?.uid);
 
 export const useOrders = () => {
-  const createOrder = useCallback(async (draft) => {
+  // `contact` holds the buyer's phone/email and is written to a private
+  // subcollection in the same batch, so it never appears on the seller-visible
+  // order document.
+  const createOrder = useCallback(async (draft, contact = null) => {
+    const orderRef = doc(collection(db, ORDERS_COLLECTION));
+
     try {
-      const created = await addDoc(collection(db, ORDERS_COLLECTION), {
+      const batch = writeBatch(db);
+      batch.set(orderRef, {
         ...draft,
         status: 'placed',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      return created.id;
+
+      if (contact && Object.values(contact).some(Boolean)) {
+        batch.set(doc(db, ORDERS_COLLECTION, orderRef.id, 'private', PRIVATE_CONTACT_DOC), {
+          buyerId: draft.buyerId,
+          phone: contact.phone || null,
+          email: contact.email || null,
+          createdAt: serverTimestamp(),
+        });
+      }
+
+      await batch.commit();
+      return orderRef.id;
     } catch (error) {
       throw new Error(friendlyError(error, 'Could not place the order.'));
     }
@@ -90,5 +111,18 @@ export const useOrders = () => {
     }
   }, []);
 
-  return { createOrder, updateOrderStatus, markPaid };
+  // Reads the private contact doc on demand. Firestore rules only allow this
+  // for the buyer, or for the shop owner once a delivery order is accepted.
+  const getBuyerContact = useCallback(async (orderId) => {
+    try {
+      const snapshot = await getDoc(
+        doc(db, ORDERS_COLLECTION, orderId, 'private', PRIVATE_CONTACT_DOC)
+      );
+      return snapshot.exists() ? snapshot.data() : null;
+    } catch (error) {
+      throw new Error(friendlyError(error, 'Could not load the buyer number.'));
+    }
+  }, []);
+
+  return { createOrder, updateOrderStatus, markPaid, getBuyerContact };
 };

@@ -39,10 +39,10 @@ to Firestore, so it works even before the security rules are deployed.
 - Ratings and reviews, writable only by buyers whose order is completed
 - Trade requests sent through the platform as zero-value orders — no buyer ↔ vendor contact
   details are exposed, and vendors cannot be pulled off-platform
-- "Ask to trade" on trade items, which opens an in-app request form (buyer leaves a phone
-  number so the vendor can reply)
-- Per-order in-app chat for buyers and vendors — phone numbers stay hidden, trades are
-  agreed in the thread, and everything stays on BarterBite
+- "Ask to trade" on trade items, which opens an in-app request form (the phone
+  number is stored privately and never shown to the vendor)
+- Per-order in-app chat for buyers and vendors — numbers are private by default and only
+  unlock for the rider on an accepted delivery order, so trades and orders stay on BarterBite
 - Firestore and Storage security rules under version control
 
 ## Stack
@@ -158,7 +158,7 @@ the only writer of `boostUntil` (see the roadmap).
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `buyerId`, `buyerName`, `buyerPhone`, `buyerEmail` | string | buyer identity for the seller |
+| `buyerId`, `buyerName` | string | buyer identity for the seller; contact details live in the private doc below |
 | `shopId`, `shopName`, `shopOwnerId`, `universityId` | string | vendor snapshot |
 | `items` | array | `{ productId, variantId, variantLabel, name, price, qty }` |
 | `subtotal`, `deliveryFee`, `total` | number | Naira |
@@ -172,6 +172,19 @@ the only writer of `boostUntil` (see the roadmap).
 | `paymentReference` | string \| null | Paystack reference |
 | `status` | string | `placed`, `accepted`, `ready`, `completed`, `cancelled` |
 | `createdAt`, `updatedAt` | timestamp | server timestamps |
+
+`orders/{orderId}/private/contact`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `buyerId` | string | owner of the contact details |
+| `phone`, `email` | string \| null | never on the order document |
+| `createdAt` | timestamp | server timestamp |
+
+Only the buyer can read this document, plus the shop owner for a delivery order
+whose status is `accepted`, `ready` or `completed` — the rider needs to call the
+buyer. Pickup and trade orders never unlock it, so a vendor cannot harvest phone
+numbers from fresh orders.
 
 `orders/{orderId}/messages/{messageId}`
 
@@ -251,7 +264,7 @@ Firebase overrides) in the host's environment settings before building.
 - [x] Reorder, saved checkout details, prep-time ETAs and promo codes
 - [x] Recent searches, "Open now" filter and shareable product links
 - [x] Paid shop boosts with a Sponsored row in the campus feed
-- [x] Per-order in-app chat with no phone-number sharing
+- [x] Per-order in-app chat; buyer numbers private until a delivery order is accepted
 - [ ] Server-side Paystack verification (Cloud Function webhook)
 - [ ] Rider/delivery handoff and live rider tracking
 - [ ] Push/SMS notifications for order status

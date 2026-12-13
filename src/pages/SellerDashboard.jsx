@@ -13,6 +13,7 @@ import { useProducts } from '../hooks/useProducts';
 import { useMyShop, useShops } from '../hooks/useShops';
 import { summarizeOrders } from '../lib/analytics';
 import { isBoosted } from '../lib/boosts';
+import { canRevealBuyerPhone } from '../lib/contact';
 import { prepTimeLabel } from '../lib/eta';
 import { normalizePromoCode } from '../lib/promo';
 import { parseVariants } from '../lib/variants';
@@ -343,11 +344,28 @@ const ProductForm = ({ shop, user, onCreate }) => {
   );
 };
 
-const SellerOrders = ({ orders, loading, onStatus, user }) => {
+const SellerOrders = ({ orders, loading, onStatus, user, getBuyerContact }) => {
   const [chatOrder, setChatOrder] = useState(null);
+  const [phones, setPhones] = useState({});
+  const [phoneBusy, setPhoneBusy] = useState(null);
+  const [phoneError, setPhoneError] = useState(null);
+
+  const revealPhone = async (order) => {
+    setPhoneBusy(order.id);
+    setPhoneError(null);
+    try {
+      const contact = await getBuyerContact(order.id);
+      setPhones((current) => ({ ...current, [order.id]: contact?.phone ?? null }));
+    } catch (revealError) {
+      setPhoneError(revealError.message);
+    } finally {
+      setPhoneBusy(null);
+    }
+  };
 
   return (
     <div className="space-y-3">
+    {phoneError && <ErrorBanner message={phoneError} onDismiss={() => setPhoneError(null)} />}
     {loading ? (
       <div className="h-28 animate-pulse rounded-2xl bg-white" />
     ) : orders.length === 0 ? (
@@ -358,9 +376,31 @@ const SellerOrders = ({ orders, loading, onStatus, user }) => {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="text-sm font-bold text-gray-900">{order.buyerName}</p>
-              <a href={`tel:${order.buyerPhone}`} className="text-xs font-medium text-brand-600">
-                📞 {order.buyerPhone}
-              </a>
+              {canRevealBuyerPhone(order) ? (
+                phones[order.id] ? (
+                  <a
+                    href={`tel:${phones[order.id]}`}
+                    className="text-xs font-medium text-brand-600"
+                  >
+                    📞 {phones[order.id]}
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => revealPhone(order)}
+                    disabled={phoneBusy === order.id}
+                    className="text-xs font-semibold text-brand-600 hover:text-brand-700 disabled:opacity-60"
+                  >
+                    {phoneBusy === order.id ? 'Loading number…' : '📞 Show number for the rider'}
+                  </button>
+                )
+              ) : (
+                <p className="text-xs font-medium text-gray-400">
+                  {order.fulfilment === 'delivery'
+                    ? '🔒 Number unlocks when you accept — chat until then'
+                    : '🔒 Contact stays in BarterBite chat'}
+                </p>
+              )}
             </div>
             <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-bold uppercase text-gray-700">
               {order.kind === 'trade' ? 'Trade' : order.status}
@@ -601,7 +641,7 @@ const SellerDashboard = ({ onOpenAuth }) => {
     shop?.universityId ?? universityId
   );
   const { orders, loading: ordersLoading } = useSellerOrders(user);
-  const { updateOrderStatus } = useOrders();
+  const { updateOrderStatus, getBuyerContact } = useOrders();
   const [tab, setTab] = useState('products');
   // Kept at this level because a failed shop create can briefly unmount ShopSetup
   // while Firestore rolls back the optimistic write.
@@ -810,6 +850,7 @@ const SellerDashboard = ({ onOpenAuth }) => {
             loading={ordersLoading}
             onStatus={updateOrderStatus}
             user={user}
+            getBuyerContact={getBuyerContact}
           />
         )}
 
