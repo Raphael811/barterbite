@@ -199,14 +199,15 @@ src/
   firebase.js                Firebase init, exports auth / db / storage
   components/                Navbar, BottomNav, AuthModal, CartDrawer,
                              CheckoutSheet, ProductSheet, ReviewModal,
-                             VendorCard, ProductCard, EmptyState, ErrorBanner
+                             TradeRequestModal, BoostPanel, VendorCard,
+                             ProductCard, EmptyState, ErrorBanner
   contexts/                  CampusContext, CartContext, FirebaseContext
   data/                      universities, categories
   hooks/                     useAuth, useShops, useProducts, useOrders,
                              useFavorites, useReviews
-  lib/                       cart, reviews, phone, analytics, eta, promo,
-                             checkoutPrefs, recentSearches, paystack
-  pages/                     Feed, Shop, Orders, SellerDashboard, Account
+  lib/                       cart, reviews, analytics, eta, promo,
+                             checkoutPrefs, recentSearches, paystack, boosts
+  pages/                     Feed, Shop, Orders, SellerDashboard, Account, Preview
   utils/                     firebaseErrors, uploadImage
 firestore.rules
 storage.rules

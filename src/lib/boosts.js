@@ -52,20 +52,23 @@ export const toBoostDate = (value) => {
 export const boostEnd = (shop) => toBoostDate(shop?.boostUntil);
 
 export const isBoosted = (shop, now = new Date()) => {
+  const at = now instanceof Date ? now : new Date();
   const end = boostEnd(shop);
-  return Boolean(end && end.getTime() > now.getTime());
+  return Boolean(end && end.getTime() > at.getTime());
 };
 
 export const boostDaysLeft = (shop, now = new Date()) => {
+  const at = now instanceof Date ? now : new Date();
   const end = boostEnd(shop);
   if (!end) return 0;
-  return Math.max(0, Math.ceil((end.getTime() - now.getTime()) / DAY_MS));
+  return Math.max(0, Math.ceil((end.getTime() - at.getTime()) / DAY_MS));
 };
 
 // Extending an active boost adds to the remaining time instead of replacing it.
 export const nextBoostEnd = (shop, days, now = new Date()) => {
+  const at = now instanceof Date ? now : new Date();
   const current = boostEnd(shop);
-  const start = current && current.getTime() > now.getTime() ? current : now;
+  const start = current && current.getTime() > at.getTime() ? current : at;
   return new Date(start.getTime() + days * DAY_MS);
 };
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import BoostPanel from '../components/BoostPanel';
 import ProductCard from '../components/ProductCard';
 import ProductSheet from '../components/ProductSheet';
 import ReviewModal from '../components/ReviewModal';
@@ -7,7 +8,7 @@ import TradeRequestModal from '../components/TradeRequestModal';
 import VendorCard from '../components/VendorCard';
 import { productCategories } from '../data/categories';
 import { universities } from '../data/universities';
-import { boostPlans, isBoosted } from '../lib/boosts';
+import { isBoosted } from '../lib/boosts';
 import { prepTimeLabel } from '../lib/eta';
 import { averageRating, ratingStars } from '../lib/reviews';
 
@@ -254,7 +255,7 @@ const Preview = () => {
 
       <Section title="Sponsored placement (paid ads)" note="Sellers pay to pin their shop above the normal vendor row">
         <div className="flex gap-3 overflow-x-auto pb-2">
-          {shops.filter(isBoosted).map((shop) => (
+          {shops.filter((shop) => isBoosted(shop)).map((shop) => (
             <VendorCard
               key={`sponsored-${shop.id}`}
               shop={shop}
@@ -267,37 +268,8 @@ const Preview = () => {
           ))}
         </div>
 
-        <div className="mt-3 grid gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-card lg:grid-cols-[1fr,1.3fr]">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-amber-600">Seller boost</p>
-            <h3 className="mt-1 text-lg font-extrabold text-gray-900">Get seen first on campus</h3>
-            <p className="mt-1 text-sm text-gray-600">
-              A boost pins the shop to the Sponsored row in the feed. The seller picks a duration,
-              pays, and the slot expires automatically.
-            </p>
-            <p className="mt-3 inline-flex rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700 ring-1 ring-amber-200">
-              ⚡ Tola's Kitchen · 5 days left
-            </p>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {boostPlans.map((plan) => (
-              <div
-                key={plan.id}
-                className={`relative rounded-xl border p-3 ${
-                  plan.popular ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500' : 'border-gray-200'
-                }`}
-              >
-                {plan.popular && (
-                  <span className="absolute right-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-bold uppercase text-amber-950">
-                    Popular
-                  </span>
-                )}
-                <span className="block text-sm font-bold text-gray-900">{plan.label}</span>
-                <span className="mt-1 block text-lg font-extrabold text-brand-700">{naira(plan.price)}</span>
-                <span className="mt-0.5 block text-[11px] text-gray-500">{plan.note}</span>
-              </div>
-            ))}
-          </div>
+        <div className="mt-3">
+          <BoostPanel shop={shops[0]} user={null} onSave={() => {}} demo />
         </div>
       </Section>
 
