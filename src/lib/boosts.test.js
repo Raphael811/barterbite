@@ -37,7 +37,8 @@ describe('boost timing', () => {
     expect(isBoosted({ boostUntil: days(-1) }, now)).toBe(false);
     expect(isBoosted({}, now)).toBe(false);
     // Also safe when used directly as an array callback (index in the now slot).
-    expect([{ boostUntil: days(1) }].filter(isBoosted)).toHaveLength(1);
+    const soon = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    expect([{ boostUntil: soon }].filter(isBoosted)).toHaveLength(1);
   });
 
   it('rounds remaining days up', () => {

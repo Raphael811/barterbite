@@ -1,7 +1,7 @@
 import React from 'react';
 import { useCart } from '../contexts/CartContext';
 
-const CartDrawer = ({ open, onClose, onCheckout }) => {
+const CartDrawer = ({ open, onClose, onCheckout, onBrowse }) => {
   const { shop, items, subtotal, setQuantity, removeItem, clearCart, isEmpty } = useCart();
 
   if (!open) return null;
@@ -102,6 +102,15 @@ const CartDrawer = ({ open, onClose, onCheckout }) => {
             >
               Checkout · ₦{subtotal.toLocaleString()}
             </button>
+            {shop && onBrowse && (
+              <button
+                type="button"
+                onClick={() => onBrowse(shop.shopId)}
+                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+              >
+                ＋ Add more from {shop.shopName}
+              </button>
+            )}
             <button type="button" onClick={clearCart} className="w-full text-xs font-medium text-gray-500 hover:text-red-600">
               Clear cart
             </button>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { prepTimeLabel } from '../lib/eta';
 
 const VendorCard = ({ shop, university, onOpen, isSaved, onToggleSave, boosted = false }) => (
   <div className="group relative flex min-w-[15rem] flex-1">
@@ -34,6 +35,8 @@ const VendorCard = ({ shop, university, onOpen, isSaved, onToggleSave, boosted =
         <p className="line-clamp-1 text-xs text-gray-500">{shop.description || 'Campus vendor'}</p>
         <div className="flex items-center gap-2 pt-1 text-[11px] text-gray-500">
           <span>🛵 ₦{Number(shop.deliveryFee) > 0 ? Number(shop.deliveryFee).toLocaleString() : 'Pickup'}</span>
+          <span aria-hidden="true">·</span>
+          <span>⏱ {prepTimeLabel(shop.prepTime)}</span>
           {university && <span className="truncate">📍 {university.short}</span>}
         </div>
       </div>

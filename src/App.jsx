@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import AuthModal from './components/AuthModal';
 import BottomNav from './components/BottomNav';
+import CartBar from './components/CartBar';
 import CartDrawer from './components/CartDrawer';
 import CheckoutSheet from './components/CheckoutSheet';
 import Navbar from './components/Navbar';
@@ -84,12 +85,18 @@ const Shell = () => {
 
       <BottomNav active={active} onNavigate={go} />
 
+      {!cartOpen && !checkoutOpen && <CartBar onOpen={() => setCartOpen(true)} />}
+
       <CartDrawer
         open={cartOpen}
         onClose={() => setCartOpen(false)}
         onCheckout={() => {
           setCartOpen(false);
           setCheckoutOpen(true);
+        }}
+        onBrowse={(shopId) => {
+          setCartOpen(false);
+          navigate(`/shop/${shopId}`);
         }}
       />
 

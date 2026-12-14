@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import DealCard from '../components/DealCard';
 import ErrorBanner from '../components/ErrorBanner';
 import ProductCard from '../components/ProductCard';
 import ProductSheet from '../components/ProductSheet';
@@ -14,6 +15,7 @@ import { useFavorites } from '../hooks/useFavorites';
 import { useProducts } from '../hooks/useProducts';
 import { useShops } from '../hooks/useShops';
 import { isBoosted } from '../lib/boosts';
+import { dealShops } from '../lib/deals';
 import { clearRecentSearches, readRecentSearches, rememberSearch } from '../lib/recentSearches';
 
 const popularCampuses = ['unilag', 'ui', 'oau', 'unn', 'uniben', 'uniport'];
@@ -68,6 +70,11 @@ const Feed = ({ onOpenAuth }) => {
 
   const sponsoredShops = useMemo(
     () => visibleShops.filter((shop) => shop.status === 'open' && isBoosted(shop)),
+    [visibleShops]
+  );
+
+  const currentDeals = useMemo(
+    () => dealShops(visibleShops.filter((shop) => shop.status === 'open')),
     [visibleShops]
   );
 
@@ -242,6 +249,20 @@ const Feed = ({ onOpenAuth }) => {
           </button>
         ))}
       </div>
+
+      {!shopsLoading && currentDeals.length > 0 && (
+        <section className="mt-6">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-bold text-gray-900">🎟️ Deals on campus</h2>
+            <span className="text-xs text-gray-500">Use the vendor's code at checkout</span>
+          </div>
+          <div className="flex gap-3 overflow-x-auto pb-2">
+            {currentDeals.slice(0, 6).map((shop) => (
+              <DealCard key={`deal-${shop.id}`} shop={shop} onOpen={() => openShop(shop.id)} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {!shopsLoading && sponsoredShops.length > 0 && (
         <section className="mt-6">

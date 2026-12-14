@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import BoostPanel from '../components/BoostPanel';
+import CartBar from '../components/CartBar';
+import DealCard from '../components/DealCard';
 import OrderChat from '../components/OrderChat';
 import ProductCard from '../components/ProductCard';
 import ProductSheet from '../components/ProductSheet';
@@ -10,6 +12,7 @@ import VendorCard from '../components/VendorCard';
 import { productCategories } from '../data/categories';
 import { universities } from '../data/universities';
 import { isBoosted } from '../lib/boosts';
+import { dealShops } from '../lib/deals';
 import { prepTimeLabel } from '../lib/eta';
 import { averageRating, ratingStars } from '../lib/reviews';
 
@@ -41,8 +44,8 @@ const shops = [
     status: 'open',
     deliveryFee: 0,
     prepTime: 15,
-    promoCode: null,
-    promoPercent: 0,
+    promoCode: 'GADGET5',
+    promoPercent: 5,
     pickupPoints: ['Faculty of Science'],
     universityId: 'unilag',
     universityName: 'University of Lagos',
@@ -286,6 +289,21 @@ const Preview = () => {
             />
           ))}
         </div>
+      </Section>
+
+      <Section title="Campus deals" note="Vendors already running a promo code get a deals rail on the feed">
+        <div className="flex gap-3 overflow-x-auto pb-2">
+          {dealShops(shops.filter((shop) => shop.status === 'open')).map((shop) => (
+            <DealCard key={`deal-${shop.id}`} shop={shop} onOpen={() => {}} />
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-gray-500">
+          The code shown is the vendor's own and the same one checkout validates — no invented offers.
+        </p>
+      </Section>
+
+      <Section title="Cart bar" note="The basket stays one tap away while browsing (static sample)">
+        <CartBar preview={{ count: 2, subtotal: 3600 }} onOpen={() => {}} />
       </Section>
 
       <Section title="Sponsored placement (paid ads)" note="Sellers pay to pin their shop above the normal vendor row">

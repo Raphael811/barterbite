@@ -30,7 +30,9 @@ to Firestore, so it works even before the security rules are deployed.
 - Buyer order tracking: placed → accepted → ready → completed, with cancel
 - One-tap reorder from any past order, and saved phone/delivery details
 - Prep-time estimates shown on the shop page, checkout and live orders
-- Vendor promo codes with a percentage discount applied at checkout
+- Vendor promo codes with a percentage discount applied at checkout, surfaced in a
+  "Deals on campus" rail so buyers see live offers
+- Persistent "View cart" bar while browsing, plus "Add more" back into the same vendor
 - Closed shops can be browsed and filled into a cart, but not checked out
 - Seller dashboard: open a shop, add/hide/delete products, manage orders, edit settings
 - Seller insights: today's orders and value, orders needing action, top sellers
