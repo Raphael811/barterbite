@@ -2,8 +2,17 @@ import { useFirebase } from '../contexts/FirebaseContext';
 
 // Convenience wrapper so components can depend on auth only.
 export const useAuth = () => {
-  const { user, authReady, error, clearError, signInGuest, signInWithEmail, signUpWithEmail, signOutUser } =
-    useFirebase();
+  const {
+    user,
+    authReady,
+    error,
+    clearError,
+    signInGuest,
+    signInWithEmail,
+    signUpWithEmail,
+    linkGuestToEmail,
+    signOutUser,
+  } = useFirebase();
 
   return {
     user,
@@ -13,6 +22,7 @@ export const useAuth = () => {
     signInGuest,
     signInWithEmail,
     signUpWithEmail,
+    linkGuestToEmail,
     signOutUser,
     isSignedIn: Boolean(user),
   };

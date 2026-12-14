@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useCampus } from '../contexts/CampusContext';
 import { useAuth } from '../hooks/useAuth';
 import { useFavorites } from '../hooks/useFavorites';
+import SaveOrdersPrompt from '../components/SaveOrdersPrompt';
 
 const Account = ({ onOpenAuth }) => {
   const navigate = useNavigate();
@@ -25,7 +26,9 @@ const Account = ({ onOpenAuth }) => {
                 {user.displayName || (user.isAnonymous ? 'Guest shopper' : user.email)}
               </p>
               <p className="truncate text-xs text-gray-500">
-                {user.isAnonymous ? 'Guest session, sign out to create a permanent account' : user.email}
+                {user.isAnonymous
+                  ? 'Guest session. Save it to keep your orders and chats on a new phone.'
+                  : user.email}
               </p>
             </div>
           </div>
@@ -43,6 +46,8 @@ const Account = ({ onOpenAuth }) => {
           </div>
         )}
       </section>
+
+      {user?.isAnonymous && <SaveOrdersPrompt />}
 
       <section className="mt-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-card">
         <label htmlFor="account-campus" className="mb-1 block text-sm font-semibold text-gray-900">

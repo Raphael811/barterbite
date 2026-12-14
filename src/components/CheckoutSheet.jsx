@@ -9,6 +9,7 @@ import { prepTimeLabel } from '../lib/eta';
 import { isPaystackConfigured, isTestPaymentMode, makeReference, payWithPaystack } from '../lib/paystack';
 import { normalizePromoCode, promoDiscount } from '../lib/promo';
 import ErrorBanner from './ErrorBanner';
+import SaveOrdersPrompt from './SaveOrdersPrompt';
 
 const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
@@ -253,6 +254,8 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
                 Keep browsing
               </button>
             </div>
+
+            <SaveOrdersPrompt defaultEmail={email} />
           </div>
         ) : (
           <>

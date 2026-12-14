@@ -4,6 +4,8 @@ const messages = {
   'auth/missing-password': 'Enter a password.',
   'auth/weak-password': 'Passwords need at least 6 characters.',
   'auth/email-already-in-use': 'An account already exists for that email. Try signing in.',
+  'auth/credential-already-in-use': 'That email already has an account. Use a different email to keep this guest order.',
+  'auth/provider-already-linked': 'This session already has a login.',
   'auth/invalid-credential': 'Email or password is incorrect.',
   'auth/wrong-password': 'Email or password is incorrect.',
   'auth/user-not-found': 'No account found for that email.',

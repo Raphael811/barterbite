@@ -27,6 +27,7 @@ to Firestore, so it works even before the security rules are deployed.
 - In-app checkout: pickup point or delivery address, phone/email, order note, card payment
 - Card payments through Paystack Inline at checkout, before the vendor sees the order
 - Guest checkout via anonymous auth; no account needed to buy
+- Optional save after checkout upgrades the guest session in place, so the same order and chat follow the new email without a uid change
 - Buyer order tracking: placed → accepted → ready → completed, with cancel
 - One-tap reorder from any past order, and saved phone/delivery details
 - Prep-time estimates shown on the shop page, checkout and live orders

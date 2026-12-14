@@ -4,6 +4,7 @@ import EmptyState from '../components/EmptyState';
 import ErrorBanner from '../components/ErrorBanner';
 import OrderChat from '../components/OrderChat';
 import ReviewModal from '../components/ReviewModal';
+import SaveOrdersPrompt from '../components/SaveOrdersPrompt';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../hooks/useAuth';
 import { useBuyerOrders, useOrders } from '../hooks/useOrders';
@@ -37,6 +38,7 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
   const [reviewOrder, setReviewOrder] = useState(null);
   const [chatOrder, setChatOrder] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [showSave, setShowSave] = useState(false);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -100,6 +102,30 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
           Order again →
         </button>
       </div>
+
+      {user.isAnonymous && (
+        <div className="mb-4 rounded-xl border border-brand-200 bg-brand-50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-semibold text-gray-900">You are ordering as a guest</p>
+              <p className="mt-1 text-xs text-gray-600">
+                Save these orders and chats so they follow you to a new phone.
+              </p>
+            </div>
+            {!showSave && (
+              <button
+                type="button"
+                onClick={() => setShowSave(true)}
+                className="rounded-xl bg-brand-500 px-3 py-2 text-xs font-bold text-white hover:bg-brand-600"
+              >
+                Save my orders
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showSave && <SaveOrdersPrompt />}
 
       {error && <ErrorBanner message={error} />}
       {reviewsError && <ErrorBanner message={reviewsError} />}

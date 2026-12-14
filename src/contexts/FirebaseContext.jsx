@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  EmailAuthProvider,
   createUserWithEmailAndPassword,
+  linkWithCredential,
   onAuthStateChanged,
   signInAnonymously,
   signInWithEmailAndPassword,
@@ -66,6 +68,33 @@ export const FirebaseProvider = ({ children }) => {
     [run]
   );
 
+  // Upgrades the current guest session to an email/password account without
+  // changing its uid, so every order and chat already placed stays attached.
+  const linkGuestToEmail = useCallback(async (email, password, displayName) => {
+    if (!auth.currentUser || !auth.currentUser.isAnonymous) {
+      throw new Error('Your orders are already saved to an account.');
+    }
+
+    try {
+      const credential = EmailAuthProvider.credential(email, password);
+      const result = await linkWithCredential(auth.currentUser, credential);
+      if (displayName) {
+        try {
+          await updateProfile(result.user, { displayName });
+        } catch {
+          // The login is what matters; a missing display name is not fatal.
+        }
+      }
+      setUser({ ...auth.currentUser, isAnonymous: false });
+      return result.user;
+    } catch (linkError) {
+      if (linkError?.code === 'auth/email-already-in-use' || linkError?.code === 'auth/credential-already-in-use') {
+        throw new Error('That email already has an account. Use a different email so this guest order stays with you.');
+      }
+      throw new Error(friendlyError(linkError, 'Could not save your orders.'));
+    }
+  }, []);
+
   const signOutUser = useCallback(() => run(() => signOut(auth)), [run]);
 
   const clearError = useCallback(() => setError(null), []);
@@ -82,9 +111,10 @@ export const FirebaseProvider = ({ children }) => {
       signInGuest,
       signInWithEmail,
       signUpWithEmail,
+      linkGuestToEmail,
       signOutUser,
     }),
-    [user, authReady, error, clearError, signInGuest, signInWithEmail, signUpWithEmail, signOutUser]
+    [user, authReady, error, clearError, signInGuest, signInWithEmail, signUpWithEmail, linkGuestToEmail, signOutUser]
   );
 
   return <FirebaseContext.Provider value={value}>{children}</FirebaseContext.Provider>;
