@@ -35,7 +35,7 @@ describe('promoDiscount', () => {
     expect(promoDiscount({ subtotal: 2500, code: 'NOPE', shopCode: 'X', percent: 10 })).toBe(0);
   });
 
-  it('clamps percentages to 0–100', () => {
+  it('clamps percentages to 0-100', () => {
     expect(promoDiscount({ subtotal: 1000, code: 'X', shopCode: 'X', percent: 500 })).toBe(1000);
     expect(promoDiscount({ subtotal: 1000, code: 'X', shopCode: 'X', percent: -20 })).toBe(0);
   });

@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useOrders } from '../hooks/useOrders';
 import { readCheckoutPrefs, saveCheckoutPrefs } from '../lib/checkoutPrefs';
 import { prepTimeLabel } from '../lib/eta';
-import { isPaystackConfigured, makeReference, payWithPaystack } from '../lib/paystack';
+import { isPaystackConfigured, isTestPaymentMode, makeReference, payWithPaystack } from '../lib/paystack';
 import { normalizePromoCode, promoDiscount } from '../lib/promo';
 import ErrorBanner from './ErrorBanner';
 
@@ -29,7 +29,6 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
   const [promoInput, setPromoInput] = useState('');
   const [appliedPromo, setAppliedPromo] = useState('');
   const [promoError, setPromoError] = useState(null);
-  const [paymentMethod, setPaymentMethod] = useState(isPaystackConfigured ? 'paystack' : 'cash');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [placedOrder, setPlacedOrder] = useState(null);
@@ -116,7 +115,7 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
   };
 
   const validate = () => {
-    if (shopLoading) return 'Still loading shop details — try again in a moment.';
+    if (shopLoading) return 'Still loading shop details. Try again in a moment.';
     if (shopError || !shop) return shopError ?? 'This shop is no longer available.';
     if (shop.status !== 'open') return `${shop.name} is closed right now. Try again when they open.`;
     if (items.length === 0) return 'Your cart is empty.';
@@ -125,7 +124,8 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
     }
     if (fulfilment === 'pickup' && !pickupPoint) return 'Choose a pickup point.';
     if (fulfilment === 'delivery' && address.trim().length < 5) return 'Add the delivery address (hostel, room, landmark).';
-    if (paymentMethod === 'paystack' && !email.trim()) return 'Enter an email for the payment receipt.';
+    if (!email.trim()) return 'Enter an email for the payment receipt.';
+    if (!isPaystackConfigured && !isTestPaymentMode) return 'Card payments are not set up yet. Try again later.';
     return null;
   };
 
@@ -178,36 +178,36 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
           pickupPoint: fulfilment === 'pickup' ? pickupPoint : null,
           address: fulfilment === 'delivery' ? address.trim() : null,
           note: note.trim() || null,
-          paymentMethod,
+          paymentMethod: 'card',
           paymentStatus: 'unpaid',
-          paymentReference: paymentMethod === 'paystack' ? reference : null,
+          paymentReference: null,
         },
         { phone: phone.trim(), email: email.trim() || null }
       );
 
-      if (paymentMethod === 'paystack') {
-        try {
-          const paidReference = await payWithPaystack({
-            email: email.trim(),
-            amountKobo: total * 100,
-            reference,
-            metadata: { orderId, shopId: shop.id, buyerId: buyer.uid },
-          });
-          await markPaid(orderId, paidReference);
-        } catch (paymentError) {
-          if (paymentError.cancelled) {
-            await updateOrderStatus(orderId, 'cancelled');
-            setError('Payment cancelled. The order was not placed.');
-            return;
-          }
-          setError(paymentError.message);
+      try {
+        const paidReference = isTestPaymentMode
+          ? `TEST-${reference}`
+          : await payWithPaystack({
+              email: email.trim(),
+              amountKobo: total * 100,
+              reference,
+              metadata: { orderId, shopId: shop.id, buyerId: buyer.uid },
+            });
+
+        await markPaid(orderId, paidReference);
+        clearCart();
+        saveCheckoutPrefs({ phone: phone.trim(), address: address.trim() });
+        setPlacedOrder({ id: orderId, total, reference: paidReference, test: isTestPaymentMode });
+      } catch (paymentError) {
+        if (paymentError.cancelled) {
+          await updateOrderStatus(orderId, 'cancelled');
+          setError('Payment cancelled. The order was not placed.');
           return;
         }
+        setError(paymentError.message);
+        return;
       }
-
-      clearCart();
-      saveCheckoutPrefs({ phone: phone.trim(), address: address.trim() });
-      setPlacedOrder({ id: orderId, total, paymentMethod, reference: paymentMethod === 'paystack' ? reference : null });
     } catch (placeError) {
       setError(placeError.message ?? 'Could not place the order.');
     } finally {
@@ -225,9 +225,13 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
             </div>
             <h2 className="mt-3 text-xl font-bold text-gray-900">Order placed</h2>
             <p className="mt-1 text-sm text-gray-600">
-              {shop?.name} has been notified. Total {naira(placedOrder.total)} ·{' '}
-              {placedOrder.paymentMethod === 'paystack' ? 'Paid' : 'Pay on delivery/pickup'}
+              {shop?.name} has been notified. Total {naira(placedOrder.total)}, paid at checkout.
             </p>
+            {placedOrder.test && (
+              <p className="mx-auto mt-2 max-w-xs rounded-lg bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
+                Test payment. No card was charged.
+              </p>
+            )}
             <p className="mt-1 text-xs font-medium text-brand-700">
               {prepTimeLabel(shop?.prepTime, fulfilment)}
             </p>
@@ -269,7 +273,7 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
                 {shopLoading ? (
                   <>
                     <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-gray-200 border-t-brand-500" />
-                    <p className="mt-3 text-sm text-gray-600">Loading {cartShop?.shopName ?? 'shop'}…</p>
+                    <p className="mt-3 text-sm text-gray-600">Loading {cartShop?.shopName ?? 'shop'}...</p>
                   </>
                 ) : (
                   <>
@@ -306,7 +310,7 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
                     >
                       <span className="truncate">
                         {item.qty} × {item.name}
-                        {item.variantLabel ? ` · ${item.variantLabel}` : ''}
+                        {item.variantLabel ? `, ${item.variantLabel}` : ''}
                       </span>
                       <span className="shrink-0 font-medium">{naira(item.price * item.qty)}</span>
                     </li>
@@ -319,7 +323,7 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
                   </div>
                   <div className="flex justify-between text-gray-600">
                     <span>Delivery</span>
-                    <span>{deliveryFee > 0 ? naira(deliveryFee) : '—'}</span>
+                    <span>{deliveryFee > 0 ? naira(deliveryFee) : 'Free'}</span>
                   </div>
                   {discount > 0 && (
                     <div className="flex justify-between text-emerald-700">
@@ -373,7 +377,7 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
                 {promoError && <p className="mt-1 text-xs text-red-600">{promoError}</p>}
                 {discount > 0 && (
                   <p className="mt-1 text-xs font-semibold text-emerald-700">
-                    {appliedPromo} applied — {naira(discount)} off your order.
+                    {appliedPromo} applied. {naira(discount)} off your order.
                   </p>
                 )}
               </div>
@@ -448,12 +452,12 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
                     className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
                   />
                   <p className="mt-1 text-[11px] text-gray-400">
-                    Private — shared with the vendor only for delivery, after they accept.
+                    Private. Shared with the vendor only for delivery, after they accept.
                   </p>
                 </div>
                 <div>
                   <label htmlFor="checkout-email" className="mb-1 block text-sm font-medium text-gray-700">
-                    Email {paymentMethod === 'paystack' ? '(receipt)' : '(optional)'}
+                    Email (receipt)
                   </label>
                   <input
                     id="checkout-email"
@@ -475,7 +479,7 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
                   maxLength={140}
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
-                  placeholder="Extra pepper, call when you arrive, room number…"
+                  placeholder="Extra pepper, call when you arrive, room number..."
                   className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
                 />
                 <p className="mt-1 text-right text-[11px] text-gray-400">{note.length}/140</p>
@@ -483,61 +487,39 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
 
               <div>
                 <span className="mb-2 block text-sm font-semibold text-gray-800">Payment</span>
-                <div className="space-y-2">
-                  <label
-                    className={`flex cursor-pointer items-start gap-2 rounded-xl border p-3 text-sm ${
-                      paymentMethod === 'paystack' ? 'border-brand-500 bg-brand-50' : 'border-gray-200'
-                    } ${isPaystackConfigured ? '' : 'opacity-50'}`}
-                  >
-                    <input
-                      type="radio"
-                      name="payment"
-                      value="paystack"
-                      checked={paymentMethod === 'paystack'}
-                      disabled={!isPaystackConfigured}
-                      onChange={() => setPaymentMethod('paystack')}
-                      className="mt-0.5"
-                    />
-                    <span>
-                      <span className="block font-semibold text-gray-900">Pay now with card</span>
-                      <span className="text-xs text-gray-500">
-                        {isPaystackConfigured ? 'Secured by Paystack' : 'Add REACT_APP_PAYSTACK_PUBLIC_KEY to enable'}
-                      </span>
-                    </span>
-                  </label>
-
-                  <label
-                    className={`flex cursor-pointer items-start gap-2 rounded-xl border p-3 text-sm ${
-                      paymentMethod === 'cash' ? 'border-brand-500 bg-brand-50' : 'border-gray-200'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="payment"
-                      value="cash"
-                      checked={paymentMethod === 'cash'}
-                      onChange={() => setPaymentMethod('cash')}
-                      className="mt-0.5"
-                    />
-                    <span>
-                      <span className="block font-semibold text-gray-900">Pay on {fulfilment === 'delivery' ? 'delivery' : 'pickup'}</span>
-                      <span className="text-xs text-gray-500">Cash or transfer when you receive the item</span>
-                    </span>
-                  </label>
-                </div>
+                {isTestPaymentMode ? (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                    <p className="font-semibold">Test payment</p>
+                    <p className="text-xs">
+                      No card is charged. The order is marked paid so you can test the full flow.
+                    </p>
+                  </div>
+                ) : isPaystackConfigured ? (
+                  <div className="rounded-xl border border-brand-200 bg-brand-50 p-3 text-sm">
+                    <p className="font-semibold text-gray-900">Pay now with card</p>
+                    <p className="text-xs text-gray-600">
+                      Secured by Paystack. Payment is taken before the vendor sees the order.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                    <p className="font-semibold">Card payments are not set up yet</p>
+                    <p className="text-xs">Add REACT_APP_PAYSTACK_PUBLIC_KEY to enable checkout.</p>
+                  </div>
+                )}
               </div>
 
               <button
                 type="submit"
-                disabled={busy || shop.status !== 'open'}
+                disabled={busy || shop.status !== 'open' || (!isPaystackConfigured && !isTestPaymentMode)}
                 className="w-full rounded-xl bg-brand-500 px-4 py-3 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-60"
               >
-                {busy ? 'Placing order…' : paymentMethod === 'paystack' ? `Pay ${naira(total)}` : `Place order · ${naira(total)}`}
+                {busy ? 'Processing payment...' : `Pay ${naira(total)}`}
               </button>
 
               {!user && (
                 <p className="text-center text-xs text-gray-500">
-                  You’ll be signed in as a guest so the seller can reach you.
+                  You will be signed in as a guest so the seller can reach you.
                 </p>
               )}
               </form>

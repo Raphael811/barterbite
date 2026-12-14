@@ -72,7 +72,7 @@ const Shell = () => {
       <footer className="hidden border-t border-gray-200 bg-white lg:block">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-6 text-xs text-gray-500">
           <span>
-            © {new Date().getFullYear()} BarterBite — student commerce, campus by campus.
+            © {new Date().getFullYear()} BarterBite, student commerce, campus by campus.
           </span>
           <span className="flex items-center gap-3">
             <Link to="/preview" className="font-semibold text-brand-600 hover:underline">

@@ -88,7 +88,7 @@ const TradeRequestModal = ({ product, open, onClose, onViewOrders, demo = false 
           pickupPoint: null,
           address: null,
           note: buildTradeNote(product, note),
-          paymentMethod: 'cash',
+          paymentMethod: 'none',
           paymentStatus: 'unpaid',
           paymentReference: null,
         },
@@ -123,11 +123,11 @@ const TradeRequestModal = ({ product, open, onClose, onViewOrders, demo = false 
               {product.shopName} has your offer. Continue in the order chat to agree the swap.
             </p>
             <p className="mt-2 text-xs text-gray-500">
-              Your number stays private — this vendor can only reach you in the BarterBite chat.
+              Your number stays private. This vendor can only reach you in the BarterBite chat.
             </p>
             {demo && (
               <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
-                Preview mode — nothing was saved and no number was shared.
+                Preview mode. Nothing was saved and no number was shared.
               </p>
             )}
             <div className="mt-5 flex flex-col gap-2">
@@ -152,7 +152,7 @@ const TradeRequestModal = ({ product, open, onClose, onViewOrders, demo = false 
               <div>
                 <h2 className="text-lg font-bold text-gray-900">Ask to trade</h2>
                 <p className="text-xs text-gray-500">
-                  {product.name} · {product.shopName}
+                  {product.name}, {product.shopName}
                 </p>
               </div>
               <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-gray-500 hover:bg-gray-100">
@@ -176,7 +176,7 @@ const TradeRequestModal = ({ product, open, onClose, onViewOrders, demo = false 
                   className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
                 />
                 <p className="mt-1 text-[11px] text-gray-400">
-                  Kept private — the vendor replies only through BarterBite chat.
+                  Kept private. The vendor replies only through BarterBite chat.
                 </p>
               </div>
 
@@ -201,7 +201,7 @@ const TradeRequestModal = ({ product, open, onClose, onViewOrders, demo = false 
                 disabled={busy}
                 className="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
               >
-                {busy ? 'Sending…' : `Send trade request to ${product.shopName}`}
+                {busy ? 'Sending...' : `Send trade request to ${product.shopName}`}
               </button>
             </form>
           </>

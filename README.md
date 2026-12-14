@@ -2,13 +2,13 @@
 
 BarterBite is a campus marketplace for Nigerian universities. Students open shops, list
 food, groceries, printing, gadgets and more, and fellow students order from them with
-pickup or hostel delivery. It borrows the Chowdeck playbook — campus-scoped vendors,
-catalogue, cart, checkout and live order status — and keeps a lightweight trade option
+pickup or hostel delivery. It borrows the Chowdeck playbook (campus-scoped vendors,
+catalogue, cart, checkout and live order status) and keeps a lightweight trade option
 for students who would rather swap than buy.
 
 ## UI preview
 
-Open `/preview` (or the “UI preview” link in the desktop footer) to see the
+Open `/preview` (or the "UI preview" link in the desktop footer) to see the
 vendor cards, product sheet, checkout, order tracking, reviews and seller
 insights rendered with sample data. It is a design gallery and does not write
 to Firestore, so it works even before the security rules are deployed.
@@ -24,9 +24,9 @@ to Firestore, so it works even before the security rules are deployed.
 - Portion options (Small/Medium/Large) with their own prices; separate cards for
   proteins like chicken and turkey, so buyers build the plate they want
 - Cart limited to one vendor per order (adding from another shop starts a new cart)
-- In-app checkout: pickup point or delivery address, phone/email, order note, cash or card
-- Card payments through Paystack Inline (enabled when a public key is set)
-- Guest checkout via anonymous auth — no account needed to buy
+- In-app checkout: pickup point or delivery address, phone/email, order note, card payment
+- Card payments through Paystack Inline at checkout, before the vendor sees the order
+- Guest checkout via anonymous auth; no account needed to buy
 - Buyer order tracking: placed → accepted → ready → completed, with cancel
 - One-tap reorder from any past order, and saved phone/delivery details
 - Prep-time estimates shown on the shop page, checkout and live orders
@@ -39,11 +39,11 @@ to Firestore, so it works even before the security rules are deployed.
 - Paid shop boosts: sellers buy 3/7/14-day placement in the Sponsored row at the top of the feed
 - Saved vendors (favourites) with a "Saved" filter in the feed and a list on the account page
 - Ratings and reviews, writable only by buyers whose order is completed
-- Trade requests sent through the platform as zero-value orders — no buyer ↔ vendor contact
+- Trade requests sent through the platform as zero-value orders; no buyer ↔ vendor contact
   details are exposed, and vendors cannot be pulled off-platform
 - "Ask to trade" on trade items, which opens an in-app request form (the phone
   number is stored privately and never shown to the vendor)
-- Per-order in-app chat for buyers and vendors — numbers are private by default and only
+- Per-order in-app chat for buyers and vendors. Numbers are private by default and only
   unlock for the rider on an accepted delivery order, so trades and orders stay on BarterBite
 - Firestore and Storage security rules under version control
 
@@ -52,7 +52,7 @@ to Firestore, so it works even before the security rules are deployed.
 - React 18 (Create React App / `react-scripts` 5)
 - Tailwind CSS 3
 - Firebase Auth (email/password + anonymous), Firestore, Storage (project `barterbite-c735d`)
-- Paystack Inline for card payments (optional)
+- Paystack Inline for card payments at checkout
 
 ## Getting started
 
@@ -83,7 +83,7 @@ firebase deploy --only firestore:rules,storage
 `REACT_APP_FIREBASE_*` environment variables and falls back to the public project config.
 Copy `.env.example` to `.env.local` to override.
 
-Firebase web API keys are public by design — protect your data with the security rules,
+Firebase web API keys are public by design. Protect your data with the security rules,
 not by hiding the key.
 
 ## Paystack
@@ -94,10 +94,11 @@ Add your public key to `.env.local` and restart the dev server:
 REACT_APP_PAYSTACK_PUBLIC_KEY=pk_test_xxxxxxxxxxxxxxxxx
 ```
 
-Without the key the card option is disabled and checkout uses “pay on delivery/pickup”.
+Without the key, a local development build uses a clearly labelled test payment so the
+flow can be exercised. A production build refuses to take orders until the key is set.
 The key is the *public* key; never put the secret key in a frontend app. Payment
 verification should be done server-side (webhook or Verify API) before an order is
-treated as settled — the current client marks orders paid from the Inline callback,
+treated as settled. The current client marks orders paid from the Inline callback,
 which is fine for a demo but not for production reconciliation.
 
 ### Shop boosts
@@ -111,13 +112,13 @@ Sellers can buy a boost from the **Boost** tab in the seller dashboard:
 | `14d` | ₦1,800 | 14 days |
 
 A boosted shop is pinned to the **Sponsored vendors** row at the top of the campus
-feed and shows a “Sponsored” badge on its card. Only open shops appear in the row,
+feed and shows a "Sponsored" badge on its card. Only open shops appear in the row,
 and boosting an already-boosted shop extends the expiry instead of restarting it.
 Without a Paystack key, boosts activate without a charge for local demos.
 
 Boost purchases are currently written straight to the shop document (`boostUntil`,
 `boostPlan`, `boostReference`). Because Firestore rules trust the shop owner, a
-seller could set these fields by hand — production needs the Paystack webhook to be
+seller could set these fields by hand. Production needs the Paystack webhook to be
 the only writer of `boostUntil` (see the roadmap).
 
 ## Data model
@@ -134,8 +135,8 @@ the only writer of `boostUntil` (see the roadmap).
 | `deliveryFee` | number | Naira, `0` means pickup only |
 | `prepTime` | number | minutes the vendor needs to get an order ready |
 | `promoCode` | string \| null | optional code buyers enter at checkout |
-| `promoPercent` | number | 0–100 off the item subtotal when the code matches |
-| `boostUntil` | timestamp \| null | shop is shown as “Boosted” until this time |
+| `promoPercent` | number | 0-100 off the item subtotal when the code matches |
+| `boostUntil` | timestamp \| null | shop is shown as "Boosted" until this time |
 | `boostPlan` | string \| null | e.g. `3d`, `7d`, `14d` |
 | `imageUrl` | string \| null | Storage download URL |
 | `status` | string | `open` or `closed` |
@@ -169,8 +170,8 @@ the only writer of `boostUntil` (see the roadmap).
 | `fulfilment` | string | `pickup` or `delivery` |
 | `pickupPoint`, `address` | string \| null | one of the two |
 | `note` | string \| null | buyer instructions for the vendor |
-| `paymentMethod` | string | `cash` or `paystack` |
-| `paymentStatus` | string | `unpaid` or `paid` |
+| `paymentMethod` | string | `card`, or `none` for trades |
+| `paymentStatus` | string | `unpaid` while payment is processing, `paid` once confirmed |
 | `paymentReference` | string \| null | Paystack reference |
 | `status` | string | `placed`, `accepted`, `ready`, `completed`, `cancelled` |
 | `createdAt`, `updatedAt` | timestamp | server timestamps |
@@ -184,7 +185,7 @@ the only writer of `boostUntil` (see the roadmap).
 | `createdAt` | timestamp | server timestamp |
 
 Only the buyer can read this document, plus the shop owner for a delivery order
-whose status is `accepted`, `ready` or `completed` — the rider needs to call the
+whose status is `accepted`, `ready` or `completed`. The rider needs to call the
 buyer. Pickup and trade orders never unlock it, so a vendor cannot harvest phone
 numbers from fresh orders.
 
@@ -194,7 +195,7 @@ numbers from fresh orders.
 | --- | --- | --- |
 | `senderId`, `senderName` | string | buyer or shop owner |
 | `senderRole` | string | `buyer` or `vendor` |
-| `body` | string | 1–500 characters |
+| `body` | string | 1-500 characters |
 | `createdAt` | timestamp | server timestamp |
 
 Chat messages are append-only. The rules only allow the two people on the order to read
@@ -214,12 +215,12 @@ them or add a message as themselves, so no phone number needs to be exchanged.
 | --- | --- | --- |
 | `orderId`, `shopId`, `shopName`, `shopOwnerId` | string | which order/shop is being rated |
 | `buyerId`, `buyerName` | string | reviewer identity |
-| `rating` | number | 1–5 stars |
+| `rating` | number | 1-5 stars |
 | `comment` | string | optional, max 240 chars |
 | `createdAt` | timestamp | server timestamp |
 
 Reviews use the order id as the document id, and the rules require the referenced
-order to belong to the buyer and be `completed` — one review per finished order.
+order to belong to the buyer and be `completed`. One review per finished order.
 
 ## Project structure
 
@@ -255,7 +256,7 @@ Firebase overrides) in the host's environment settings before building.
 ## Roadmap
 
 - [x] Campus feed with live Firestore vendors and products
-- [x] Vendor storefronts, single-vendor cart and Paystack/cash checkout
+- [x] Vendor storefronts, single-vendor cart and card payment at checkout
 - [x] Order lifecycle for buyers and sellers
 - [x] Shop setup, product management and pickup/delivery settings
 - [x] Firestore/Storage security rules under version control

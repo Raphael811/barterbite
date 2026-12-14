@@ -9,7 +9,7 @@ const DealCard = ({ shop, onOpen }) => (
     type="button"
     onClick={onOpen}
     className="group flex min-w-[16rem] flex-1 flex-col gap-2 rounded-2xl border border-dashed border-amber-300 bg-gradient-to-br from-amber-50 to-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-    aria-label={`${shop.name} — ${dealLabel(shop)} with code ${dealCode(shop)}`}
+    aria-label={`${shop.name}, ${dealLabel(shop)} with code ${dealCode(shop)}`}
   >
     <div className="flex items-center justify-between gap-2">
       <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-950">

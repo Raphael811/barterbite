@@ -190,15 +190,15 @@ const ProductSheet = ({ product, onClose, onAdd, onTrade, onOpenShop, orderingDi
               className="w-full rounded-xl bg-brand-500 px-4 py-3 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-60"
             >
               {orderingDisabled
-                ? 'Shop closed — try later'
+                ? 'Shop closed. Try later'
                 : unavailable
                   ? 'Sold out'
-                  : `Add ${quantity} to cart · ${naira(unitPrice * quantity)}`}
+                  : `Add ${quantity} to cart, ${naira(unitPrice * quantity)}`}
             </button>
           )}
 
           <p className="pb-1 text-center text-[11px] text-gray-400">
-            Pay on pickup/delivery or by card at checkout.
+            Pay by card at checkout.
           </p>
         </div>
       </div>

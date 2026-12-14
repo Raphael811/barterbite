@@ -8,7 +8,7 @@ export const prepTimeLabel = (minutes, fulfilment = 'pickup') => {
   }
 
   return fulfilment === 'delivery'
-    ? `Arrives in ~${value}–${value + 10} min`
+    ? `Arrives in ~${value}-${value + 10} min`
     : `Ready in ~${value} min`;
 };
 

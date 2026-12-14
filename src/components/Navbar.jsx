@@ -33,7 +33,7 @@ const Navbar = ({ onOpenCart, onOpenAuth, onNavigate }) => {
             <option value="">Choose campus</option>
             {universities.map((option) => (
               <option key={option.id} value={option.id}>
-                {option.short} — {option.city}
+                {option.short}, {option.city}
               </option>
             ))}
           </select>

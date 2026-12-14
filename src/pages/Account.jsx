@@ -25,7 +25,7 @@ const Account = ({ onOpenAuth }) => {
                 {user.displayName || (user.isAnonymous ? 'Guest shopper' : user.email)}
               </p>
               <p className="truncate text-xs text-gray-500">
-                {user.isAnonymous ? 'Guest session — sign out to create a permanent account' : user.email}
+                {user.isAnonymous ? 'Guest session, sign out to create a permanent account' : user.email}
               </p>
             </div>
           </div>
@@ -49,7 +49,7 @@ const Account = ({ onOpenAuth }) => {
           Your campus
         </label>
         <p className="mb-2 text-xs text-gray-500">
-          {university ? `${university.name} · ${university.city}, ${university.state}` : 'No campus selected yet'}
+          {university ? `${university.name}, ${university.state} State` : 'No campus selected yet'}
         </p>
         <select
           id="account-campus"
@@ -141,7 +141,7 @@ const Account = ({ onOpenAuth }) => {
         )}
       </section>
 
-      <p className="mt-6 text-center text-xs text-gray-400">BarterBite · built for Nigerian campuses</p>
+      <p className="mt-6 text-center text-xs text-gray-400">BarterBite, built for Nigerian campuses</p>
     </main>
   );
 };

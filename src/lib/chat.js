@@ -35,5 +35,5 @@ export const chatPreview = (messages = [], length = 48) => {
   const last = messages[messages.length - 1];
   if (!last) return 'No messages yet';
   const text = String(last.body ?? '');
-  return text.length > length ? `${text.slice(0, length - 1)}…` : text;
+  return text.length > length ? `${text.slice(0, Math.max(0, length - 3))}...` : text;
 };

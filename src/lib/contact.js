@@ -1,4 +1,4 @@
-// Buyer phone numbers are genuinely needed for delivery — the rider calls the
+// Buyer phone numbers are genuinely needed for delivery. The rider calls the
 // buyer on arrival. They are stored away from the order document so a vendor
 // can never read them straight from Firestore, and the app only unlocks the
 // number once the vendor has accepted a delivery order. That keeps the ride

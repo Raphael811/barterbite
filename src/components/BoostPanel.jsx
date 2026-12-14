@@ -59,7 +59,7 @@ const BoostPanel = ({ shop, user, onSave, demo = false }) => {
       setDone(true);
     } catch (paymentError) {
       if (paymentError.cancelled) {
-        setError('Payment cancelled — your shop was not boosted.');
+        setError('Payment cancelled. Your shop was not boosted.');
       } else {
         setError(paymentError.message ?? 'Could not boost the shop.');
       }
@@ -145,7 +145,7 @@ const BoostPanel = ({ shop, user, onSave, demo = false }) => {
         {done && (
           <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
             ⚡ {shop.name} is boosted for {plan.label}.
-            {demo ? ' Preview only — no payment was taken.' : ' Check the Sponsored row on the feed.'}
+            {demo ? ' Preview only. No payment was taken.' : ' Check the Sponsored row on the feed.'}
           </p>
         )}
 
@@ -155,7 +155,7 @@ const BoostPanel = ({ shop, user, onSave, demo = false }) => {
           disabled={busy || !plan}
           className="mt-4 w-full rounded-xl bg-gray-900 px-4 py-3 text-sm font-bold text-white hover:bg-gray-800 disabled:opacity-60"
         >
-          {busy ? 'Processing…' : `Boost for ${plan?.label} · ${naira(plan?.price)}`}
+          {busy ? 'Processing...' : `Boost for ${plan?.label}, ${naira(plan?.price)}`}
         </button>
 
         <p className="mt-2 text-center text-[11px] text-gray-500">
@@ -164,7 +164,7 @@ const BoostPanel = ({ shop, user, onSave, demo = false }) => {
             : 'Payments are handled by Paystack. Boosted placement is not a guarantee of sales.'}
         </p>
         <p className="mt-1 text-center text-[11px] text-gray-400">
-          Only the Sponsored row is paid placement — search results and rankings stay honest.
+          Only the Sponsored row is paid placement. Search results and rankings stay honest.
         </p>
       </div>
     </section>

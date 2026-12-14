@@ -65,7 +65,7 @@ service cloud.firestore {
       // Buyer contact (phone/email) lives here instead of on the order so a
       // vendor can never read it straight from the order document. Only the
       // buyer can read it, plus the shop owner for a delivery order they have
-      // already accepted — the rider needs to call. Pickup and trade orders
+      // already accepted, the rider needs to call. Pickup and trade orders
       // never unlock it.
       match /private/{docId} {
         allow read: if signedIn() && (

@@ -106,7 +106,7 @@ const ReviewModal = ({ order, open, onClose, onSubmitted }) => {
             disabled={busy}
             className="w-full rounded-xl bg-brand-500 px-4 py-3 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-60"
           >
-            {busy ? 'Saving…' : 'Submit review'}
+            {busy ? 'Saving...' : 'Submit review'}
           </button>
         </form>
       </div>

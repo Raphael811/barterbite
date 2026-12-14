@@ -17,7 +17,7 @@ import { prepTimeLabel } from '../lib/eta';
 import { averageRating, ratingStars } from '../lib/reviews';
 
 // A sample-data gallery for reviewing the marketplace UI without Firestore.
-// Nothing here is saved — it is a design/preview page, not part of the buyer flow.
+// Nothing here is saved. It is a design/preview page, not part of the buyer flow.
 const unilag = universities[0];
 const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
@@ -53,7 +53,7 @@ const shops = [
   {
     id: 'demo-pastries',
     name: 'Puff & Pastry',
-    description: 'Fresh pastries every morning — currently closed.',
+    description: 'Fresh pastries every morning. Currently closed.',
     status: 'closed',
     deliveryFee: 300,
     prepTime: 30,
@@ -69,7 +69,7 @@ const products = [
   {
     id: 'demo-jollof',
     name: 'Jollof Rice',
-    description: 'Smoky party jollof — pick the portion that fits your appetite.',
+    description: 'Smoky party jollof. Pick the portion that fits your appetite.',
     price: 1200,
     variants: [
       { id: 'small', label: 'Small', price: 1200 },
@@ -100,7 +100,7 @@ const products = [
   {
     id: 'demo-turkey',
     name: 'Peppered Turkey',
-    description: 'A separate turkey portion — add it to any rice order.',
+    description: 'A separate turkey portion. Add it to any rice order.',
     price: 1500,
     kind: 'sale',
     category: 'food',
@@ -139,7 +139,7 @@ const products = [
   {
     id: 'demo-puff',
     name: 'Puff-puff (6 pieces)',
-    description: 'Sold out for today — back tomorrow morning.',
+    description: 'Sold out for today. Back tomorrow morning.',
     price: 700,
     kind: 'sale',
     category: 'snacks',
@@ -159,7 +159,8 @@ const order = {
   shopName: "Tola's Kitchen",
   shopOwnerId: 'demo-owner',
   status: 'accepted',
-  paymentStatus: 'unpaid',
+  paymentStatus: 'paid',
+  paymentMethod: 'card',
   fulfilment: 'delivery',
   address: 'Moremi Hall, Block B, Room 214',
   pickupPoint: null,
@@ -207,7 +208,7 @@ const Preview = () => {
         <h1 className="mt-2 text-3xl font-extrabold">See what's new in BarterBite</h1>
         <p className="mt-2 max-w-2xl text-sm text-brand-50">
           The live app is empty until Firestore rules are published. This page renders the new
-          components with sample vendors, products and orders — nothing is saved.
+          components with sample vendors, products and orders. Nothing is saved.
         </p>
         <Link
           to="/"
@@ -275,7 +276,7 @@ const Preview = () => {
         </div>
       </Section>
 
-      <Section title="Vendor cards" note="Heart saves a vendor · open/closed badge · pickup or delivery fee">
+      <Section title="Vendor cards" note="Heart saves a vendor, open/closed badge, pickup or delivery fee">
         <div className="flex gap-3 overflow-x-auto pb-2">
           {shops.map((shop, index) => (
             <VendorCard
@@ -298,7 +299,7 @@ const Preview = () => {
           ))}
         </div>
         <p className="mt-2 text-xs text-gray-500">
-          The code shown is the vendor's own and the same one checkout validates — no invented offers.
+          The code shown is the vendor's own and the same one checkout validates. No invented offers.
         </p>
       </Section>
 
@@ -357,7 +358,7 @@ const Preview = () => {
                   >
                     <span className="truncate">
                       {item.qty} × {item.name}
-                      {item.variantLabel ? ` · ${item.variantLabel}` : ''}
+                      {item.variantLabel ? `, ${item.variantLabel}` : ''}
                     </span>
                     <span className="shrink-0 font-medium">{naira(item.price * item.qty)}</span>
                   </li>
@@ -398,7 +399,7 @@ const Preview = () => {
                   Remove
                 </span>
               </div>
-              <p className="mt-1 text-xs font-semibold text-emerald-700">FRESHER10 applied — ₦360 off your order.</p>
+              <p className="mt-1 text-xs font-semibold text-emerald-700">FRESHER10 applied, ₦360 off your order.</p>
             </div>
           </div>
 
@@ -423,16 +424,13 @@ const Preview = () => {
             </p>
 
             <p className="mt-4 text-sm font-semibold text-gray-900">Payment</p>
-            <div className="mt-2 space-y-2 text-sm">
-              <div className="rounded-xl border border-brand-500 bg-brand-50 p-3">
-                <span className="block font-semibold text-gray-900">Pay now with card</span>
-                <span className="text-xs text-gray-500">Secured by Paystack (when a key is set)</span>
-              </div>
-              <div className="rounded-xl border border-gray-200 p-3">
-                <span className="block font-semibold text-gray-900">Pay on delivery</span>
-                <span className="text-xs text-gray-500">Cash or transfer when you receive the item</span>
-              </div>
+            <div className="mt-2 rounded-xl border border-brand-500 bg-brand-50 p-3 text-sm">
+              <span className="block font-semibold text-gray-900">Pay now with card</span>
+              <span className="text-xs text-gray-500">
+                Secured by Paystack. The order is only sent to the vendor after payment.
+              </span>
             </div>
+            <p className="mt-2 text-[11px] text-gray-500">There is no payment on delivery or pickup.</p>
           </div>
         </div>
       </Section>
@@ -448,8 +446,8 @@ const Preview = () => {
               <span className="rounded-full bg-blue-100 px-2.5 py-1 text-[11px] font-bold uppercase text-blue-800">
                 Accepted
               </span>
-              <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-semibold text-gray-600">
-                Pay on delivery
+              <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                Paid at checkout
               </span>
             </div>
           </div>
@@ -473,7 +471,7 @@ const Preview = () => {
               >
                 <span className="truncate">
                   {item.qty} × {item.name}
-                  {item.variantLabel ? ` · ${item.variantLabel}` : ''}
+                  {item.variantLabel ? `, ${item.variantLabel}` : ''}
                 </span>
                 <span className="shrink-0">{naira(item.price * item.qty)}</span>
               </li>
@@ -507,15 +505,15 @@ const Preview = () => {
             <h3 className="text-lg font-extrabold text-gray-900">Talk about the order, not WhatsApp</h3>
             <p className="mt-1 text-sm text-gray-600">
               Every order has its own thread. Buyers and vendors can agree swaps, delivery details
-              and substitutions without either side seeing the other’s phone number.
+              and substitutions without either side seeing the other's phone number.
             </p>
             <ul className="mt-3 space-y-1.5 text-sm text-gray-600">
-              <li>🔒 Phone numbers stay private — chat is the only channel</li>
+              <li>🔒 Phone numbers stay private. Chat is the only channel</li>
               <li>🤝 Trade requests use the same thread to agree the swap</li>
               <li>🧾 Messages are tied to one order, so context never gets lost</li>
             </ul>
             <p className="mt-4 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
-              Try typing below — this demo appends locally only
+              Try typing below. This demo appends locally only
             </p>
           </div>
 
@@ -528,7 +526,7 @@ const Preview = () => {
           <div className="flex flex-wrap items-center gap-3">
             <h3 className="text-xl font-extrabold text-gray-900">{order.shopName}</h3>
             <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700">
-              {ratingStars(rating)} {rating.toFixed(1)} · {reviews.length}
+              {ratingStars(rating)} {rating.toFixed(1)}, {reviews.length}
             </span>
             <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
               ⏱ {prepTimeLabel(20)}
@@ -620,7 +618,7 @@ const Preview = () => {
       </Section>
 
       <p className="mt-10 text-center text-xs text-gray-400">
-        Sample preview · {shops.length} vendors · {products.length} products · 1 order · 2 reviews
+        Sample preview, {shops.length} vendors, {products.length} products, 1 order, 2 reviews
       </p>
 
       <ProductSheet

@@ -37,6 +37,6 @@ describe('chatPreview', () => {
   it('returns the last message, truncated', () => {
     expect(chatPreview([])).toBe('No messages yet');
     expect(chatPreview([{ body: 'Is the jollof still warm?' }])).toBe('Is the jollof still warm?');
-    expect(chatPreview([{ body: 'a'.repeat(80) }], 10)).toBe('aaaaaaaaa…');
+    expect(chatPreview([{ body: 'a'.repeat(80) }], 10)).toBe('aaaaaaa...');
   });
 });

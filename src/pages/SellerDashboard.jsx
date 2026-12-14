@@ -125,7 +125,7 @@ const ShopSetup = ({ user, onCreate, defaultUniversityId, actionError, onDismiss
           rows={2}
           value={form.description}
           onChange={(event) => update({ description: event.target.value })}
-          placeholder="Hot jollof, small chops, drinks — delivered to your hostel."
+          placeholder="Hot jollof, small chops, drinks, delivered to your hostel."
           className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
         />
       </div>
@@ -190,7 +190,7 @@ const ShopSetup = ({ user, onCreate, defaultUniversityId, actionError, onDismiss
         disabled={busy}
         className="w-full rounded-xl bg-brand-500 px-4 py-3 text-sm font-bold text-white hover:bg-brand-600 disabled:opacity-60"
       >
-        {busy ? 'Opening shop…' : 'Open shop'}
+        {busy ? 'Opening shop...' : 'Open shop'}
       </button>
     </form>
   );
@@ -211,7 +211,7 @@ const ProductForm = ({ shop, user, onCreate }) => {
 
     const variants = form.kind === 'sale' ? parseVariants(portions) : [];
     if (form.kind === 'sale' && portions.trim() && variants.length === 0) {
-      return setError('Portions should look like “Small: 1200” — one per line.');
+      return setError('Portions should look like "Small: 1200". One per line.');
     }
     if (form.kind === 'sale' && variants.length === 0 && !(Number(form.price) > 0)) {
       return setError('Set a price, or add portions with their own prices.');
@@ -318,7 +318,7 @@ const ProductForm = ({ shop, user, onCreate }) => {
             className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
           />
           <p className="mt-1 text-[11px] text-gray-400">
-            One portion per line as “name: price”. Buyers pick a size in the product sheet; leave
+            One portion per line as "name: price". Buyers pick a size in the product sheet; leave
             it empty for a single price.
           </p>
         </div>
@@ -328,7 +328,7 @@ const ProductForm = ({ shop, user, onCreate }) => {
         rows={2}
         value={form.description}
         onChange={(event) => update({ description: event.target.value })}
-        placeholder="Short description (portion, size, condition…)"
+        placeholder="Short description (portion, size, condition...)"
         aria-label="Description"
         className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
       />
@@ -338,7 +338,7 @@ const ProductForm = ({ shop, user, onCreate }) => {
         disabled={busy}
         className="w-full rounded-xl bg-gray-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-gray-800 disabled:opacity-60"
       >
-        {busy ? 'Adding…' : 'Add product'}
+        {busy ? 'Adding...' : 'Add product'}
       </button>
     </form>
   );
@@ -391,13 +391,13 @@ const SellerOrders = ({ orders, loading, onStatus, user, getBuyerContact }) => {
                     disabled={phoneBusy === order.id}
                     className="text-xs font-semibold text-brand-600 hover:text-brand-700 disabled:opacity-60"
                   >
-                    {phoneBusy === order.id ? 'Loading number…' : '📞 Show number for the rider'}
+                    {phoneBusy === order.id ? 'Loading number...' : '📞 Show number for the rider'}
                   </button>
                 )
               ) : (
                 <p className="text-xs font-medium text-gray-400">
                   {order.fulfilment === 'delivery'
-                    ? '🔒 Number unlocks when you accept — chat until then'
+                    ? '🔒 Number unlocks when you accept. Chat until then'
                     : '🔒 Contact stays in BarterBite chat'}
                 </p>
               )}
@@ -412,7 +412,7 @@ const SellerOrders = ({ orders, loading, onStatus, user, getBuyerContact }) => {
               <li key={`${item.productId}-${item.variantId ?? 'base'}`} className="flex justify-between gap-2">
                 <span className="truncate">
                   {item.qty} × {item.name}
-                  {item.variantLabel ? ` · ${item.variantLabel}` : ''}
+                  {item.variantLabel ? `, ${item.variantLabel}` : ''}
                 </span>
                 <span>₦{(item.price * item.qty).toLocaleString()}</span>
               </li>
@@ -421,11 +421,9 @@ const SellerOrders = ({ orders, loading, onStatus, user, getBuyerContact }) => {
 
           <p className="mt-2 text-xs text-gray-500">
             {order.kind === 'trade'
-              ? '🤝 Trade request — chat with the buyer here to agree the swap.'
-              : `${order.fulfilment === 'delivery' ? `🛵 Deliver to: ${order.address}` : `📌 Pickup: ${order.pickupPoint}`} · ${
-                  order.paymentStatus === 'paid'
-                    ? 'Paid'
-                    : 'Pay on ' + (order.fulfilment === 'delivery' ? 'delivery' : 'pickup')
+              ? '🤝 Trade request. Chat with the buyer here to agree the swap.'
+              : `${order.fulfilment === 'delivery' ? `🛵 Deliver to: ${order.address}` : `📌 Pickup: ${order.pickupPoint}`}, ${
+                  order.paymentStatus === 'paid' ? 'Paid at checkout' : 'Payment pending'
                 }`}
           </p>
 
@@ -625,7 +623,7 @@ const ShopSettings = ({ shop, onSave }) => {
         disabled={busy}
         className="rounded-xl bg-gray-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-gray-800 disabled:opacity-60"
       >
-        {busy ? 'Saving…' : 'Save settings'}
+        {busy ? 'Saving...' : 'Save settings'}
       </button>
     </form>
   );
@@ -767,7 +765,7 @@ const SellerDashboard = ({ onOpenAuth }) => {
                 : 'bg-gray-100 text-gray-600 ring-1 ring-gray-200'
             }`}
           >
-            {shop.status === 'open' ? 'Open · tap to close' : 'Closed · tap to open'}
+            {shop.status === 'open' ? 'Open. Tap to close' : 'Closed. Tap to open'}
           </button>
         </div>
       </header>
@@ -819,7 +817,7 @@ const SellerDashboard = ({ onOpenAuth }) => {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-gray-900">{product.name}</p>
                       <p className="text-xs text-gray-500">
-                        {product.kind === 'trade' ? 'Trade' : naira(product.price)} ·{' '}
+                        {product.kind === 'trade' ? 'Trade' : naira(product.price)} , {' '}
                         {product.available === false ? 'Hidden' : 'Live'}
                       </p>
                     </div>
@@ -890,7 +888,7 @@ const SellerDashboard = ({ onOpenAuth }) => {
             </div>
 
             <div className="rounded-2xl border border-brand-100 bg-brand-50 p-4 text-xs text-brand-800">
-              Tip: keep your pickup points and delivery fee current — students filter vendors by how
+              Tip: keep your pickup points and delivery fee current. Students filter vendors by how
               fast they can collect an order.
             </div>
           </section>

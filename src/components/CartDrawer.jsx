@@ -100,7 +100,7 @@ const CartDrawer = ({ open, onClose, onCheckout, onBrowse }) => {
               onClick={onCheckout}
               className="w-full rounded-xl bg-brand-500 px-4 py-3 text-sm font-bold text-white hover:bg-brand-600"
             >
-              Checkout · ₦{subtotal.toLocaleString()}
+              Checkout, ₦{subtotal.toLocaleString()}
             </button>
             {shop && onBrowse && (
               <button

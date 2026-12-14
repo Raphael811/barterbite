@@ -90,7 +90,7 @@ const Feed = ({ onOpenAuth }) => {
     const label = variant ? `${product.name} (${variant.label})` : product.name;
     setNotice(
       replaced
-        ? `Cart cleared — ${product.shopName} order started. One vendor per order.`
+        ? `Cart cleared. ${product.shopName} order started. One vendor per order.`
         : `${quantity > 1 ? `${quantity} × ` : ''}${label} added to cart.`
     );
   };
@@ -118,7 +118,7 @@ const Feed = ({ onOpenAuth }) => {
             Your campus. Your vendors. Delivered.
           </h1>
           <p className="mt-3 max-w-lg text-brand-50">
-            Pick your university to see shops run by students around you — food, groceries, printing,
+            Pick your university to see shops run by students around you: food, groceries, printing,
             gadgets and more.
           </p>
 
@@ -168,7 +168,7 @@ const Feed = ({ onOpenAuth }) => {
       <div className="flex flex-col gap-3 rounded-3xl bg-gradient-to-br from-brand-600 via-brand-500 to-orange-400 px-5 py-6 text-white shadow-lg sm:flex-row sm:items-center sm:px-8">
         <div className="flex-1">
           <p className="text-xs font-semibold uppercase tracking-widest text-white/80">
-            {university.short} · {university.city}
+            {university.short}, {university.city}
           </p>
           <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">What are you buying today?</h1>
           <p className="mt-1 text-sm text-brand-50">Order from students on your campus.</p>
@@ -189,7 +189,7 @@ const Feed = ({ onOpenAuth }) => {
                 setRecentSearches(rememberSearch(search));
               }
             }}
-            placeholder="Search jollof, printing, charger…"
+            placeholder="Search jollof, printing, charger..."
             className="w-full rounded-xl border-0 px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-white/60"
           />
         </div>
@@ -340,7 +340,7 @@ const Feed = ({ onOpenAuth }) => {
                 <p className="mt-1 text-xs text-gray-500">
                   {savedOnly
                     ? 'Tap the heart on a vendor to keep it handy.'
-                    : 'Vendors open and close through the day — check back soon.'}
+                    : 'Vendors open and close through the day. Check back soon.'}
                 </p>
                 <button
                   type="button"
@@ -355,7 +355,7 @@ const Feed = ({ onOpenAuth }) => {
               </>
             ) : search ? (
               <>
-                <p className="text-sm font-semibold text-gray-800">No vendors match “{search}”</p>
+                <p className="text-sm font-semibold text-gray-800">No vendors match "{search}"</p>
                 <p className="mt-1 text-xs text-gray-500">Try the product search below, or clear the search.</p>
                 <button
                   type="button"
@@ -368,7 +368,7 @@ const Feed = ({ onOpenAuth }) => {
             ) : (
               <>
                 <p className="text-sm font-semibold text-gray-800">No vendors on {university.short} yet</p>
-                <p className="mt-1 text-xs text-gray-500">Be the first — open a shop and start selling today.</p>
+                <p className="mt-1 text-xs text-gray-500">Be the first. Open a shop and start selling today.</p>
                 <button
                   type="button"
                   onClick={() => navigate('/sell')}
@@ -381,7 +381,7 @@ const Feed = ({ onOpenAuth }) => {
           </div>
         ) : regularShops.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-amber-300 bg-amber-50 px-6 py-6 text-center text-xs font-medium text-amber-800">
-            Every open vendor here is boosted today — see the Sponsored row above.
+            Every open vendor here is boosted today. See the Sponsored row above.
           </p>
         ) : (
           <div className="flex gap-3 overflow-x-auto pb-2">

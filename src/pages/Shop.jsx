@@ -96,14 +96,14 @@ const Shop = ({ onOpenAuth }) => {
 
   const handleAdd = (product, quantity = 1, variant = null) => {
     if (shop.status !== 'open') {
-      setNotice('This shop is closed right now — order when they open.');
+      setNotice('This shop is closed right now. Order when they open.');
       return;
     }
     const replaced = addItem(product, quantity, variant);
     const label = variant ? `${product.name} (${variant.label})` : product.name;
     setNotice(
       replaced
-        ? `Cart cleared — ${product.shopName} order started. One vendor per order.`
+        ? `Cart cleared. ${product.shopName} order started. One vendor per order.`
         : `${quantity > 1 ? `${quantity} × ` : ''}${label} added to cart.`
     );
   };
@@ -131,7 +131,7 @@ const Shop = ({ onOpenAuth }) => {
         return;
       }
       await navigator.clipboard.writeText(url);
-      setNotice('Shop link copied — send it to a friend.');
+      setNotice('Shop link copied. Send it to a friend.');
     } catch {
       setNotice('Could not share the link from this browser.');
     }
@@ -223,11 +223,11 @@ const Shop = ({ onOpenAuth }) => {
             )}
             {reviews.length > 0 ? (
               <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700">
-                {ratingStars(rating)} {rating.toFixed(1)} · {reviews.length}
+                {ratingStars(rating)} {rating.toFixed(1)}, {reviews.length}
               </span>
             ) : (
               <span className="rounded-full bg-gray-50 px-2.5 py-1 text-[11px] font-medium text-gray-500">
-                New vendor · no reviews yet
+                New vendor, no reviews yet
               </span>
             )}
           </div>

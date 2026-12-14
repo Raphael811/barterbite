@@ -3,6 +3,10 @@ const SCRIPT_SRC = 'https://js.paystack.co/v1/inline.js';
 
 export const paystackPublicKey = process.env.REACT_APP_PAYSTACK_PUBLIC_KEY || '';
 export const isPaystackConfigured = Boolean(paystackPublicKey);
+// Without a key there is no real card charge. In local development we still let
+// the checkout run with a clearly labelled test payment so the flow is usable;
+// a production build without a key refuses to take orders.
+export const isTestPaymentMode = !isPaystackConfigured && process.env.NODE_ENV !== 'production';
 
 let loader = null;
 

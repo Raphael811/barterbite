@@ -1,5 +1,5 @@
 // Remember the last phone number and delivery address so repeat buyers do not
-// retype them at checkout. Stored locally only — nothing leaves the device.
+// retype them at checkout. Stored locally only. Nothing leaves the device.
 const PHONE_KEY = 'barterbite:checkout-phone';
 const ADDRESS_KEY = 'barterbite:checkout-address';
 

@@ -19,14 +19,14 @@ const demoThread = (order, role) => {
       id: 'demo-2',
       senderRole: buyer ? 'vendor' : 'buyer',
       body: buyer
-        ? 'Yes — fresh batch ready. Pickup at Moremi Hall works?'
+        ? 'Yes, fresh batch ready. Pickup at Moremi Hall works?'
         : 'Yes please, around 2pm works for me.',
       createdAt: now - 8 * 60 * 1000,
     },
     {
       id: 'demo-3',
       senderRole: role,
-      body: buyer ? 'Perfect, I’ll be there by 2.' : 'Great, see you then.',
+      body: buyer ? "Perfect, I'll be there by 2." : 'Great, see you then.',
       createdAt: now - 3 * 60 * 1000,
     },
   ];
@@ -101,7 +101,7 @@ const OrderChat = ({ order, user, role = 'buyer', open = false, onClose, demo = 
       <header className="flex items-start justify-between gap-2 border-b border-gray-100 px-4 py-3">
         <div>
           <p className="text-sm font-bold text-gray-900">{otherPartyName(order, role)}</p>
-          <p className="text-[11px] text-gray-500">Order chat · stays on BarterBite</p>
+          <p className="text-[11px] text-gray-500">Order chat, stays on BarterBite</p>
         </div>
         {!embedded && (
           <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-gray-500 hover:bg-gray-100">
@@ -162,7 +162,7 @@ const OrderChat = ({ order, user, role = 'buyer', open = false, onClose, demo = 
             id={`chat-input-${order.id}`}
             value={draft}
             onChange={(event) => setDraft(event.target.value.slice(0, MAX_MESSAGE_LENGTH))}
-            placeholder="Write a message…"
+            placeholder="Write a message..."
             autoComplete="off"
             className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
           />
@@ -171,11 +171,11 @@ const OrderChat = ({ order, user, role = 'buyer', open = false, onClose, demo = 
             disabled={busy || !draft.trim()}
             className="shrink-0 rounded-xl bg-gray-900 px-4 py-2 text-sm font-bold text-white hover:bg-gray-800 disabled:opacity-50"
           >
-            {busy ? '…' : 'Send'}
+            {busy ? '...' : 'Send'}
           </button>
         </form>
         <p className="mt-1 flex items-center justify-between text-[10px] text-gray-400">
-          <span>{demo ? 'Preview only — nothing is sent.' : 'Only you and this vendor can read this chat.'}</span>
+          <span>{demo ? 'Preview only. Nothing is sent.' : 'Only you and this vendor can read this chat.'}</span>
           <span>{draft.length}/{MAX_MESSAGE_LENGTH}</span>
         </p>
       </div>

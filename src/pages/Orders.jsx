@@ -61,7 +61,7 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
 
     setNotice({
       text: replaced
-        ? `Cart started for ${order.shopName} — the previous vendor was cleared.`
+        ? `Cart started for ${order.shopName}. The previous vendor was cleared.`
         : `${products.length} item${products.length === 1 ? '' : 's'} from ${order.shopName} added to your cart.`,
       showCart: true,
     });
@@ -178,7 +178,7 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
                             : 'bg-gray-100 text-gray-600'
                         }`}
                       >
-                        {order.paymentStatus === 'paid' ? 'Paid' : 'Pay on ' + (order.fulfilment === 'delivery' ? 'delivery' : 'pickup')}
+                        {order.paymentStatus === 'paid' ? 'Paid at checkout' : 'Payment pending'}
                       </span>
                     )}
                   </div>
@@ -203,7 +203,7 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
 
                 {!cancelled && order.kind === 'trade' && (
                   <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-                    🤝 Chat with the vendor here to agree the swap — no phone numbers or WhatsApp
+                    🤝 Chat with the vendor here to agree the swap. No phone numbers or WhatsApp
                     needed.
                   </p>
                 )}
@@ -213,7 +213,7 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
                     <li key={`${item.productId}-${item.variantId ?? 'base'}`} className="flex justify-between gap-2">
                       <span className="truncate">
                         {item.qty} × {item.name}
-                        {item.variantLabel ? ` · ${item.variantLabel}` : ''}
+                        {item.variantLabel ? `, ${item.variantLabel}` : ''}
                       </span>
                       <span className="shrink-0">₦{(item.price * item.qty).toLocaleString()}</span>
                     </li>
@@ -283,7 +283,7 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
                   {order.status === 'completed' &&
                     (review ? (
                       <span className="text-xs font-semibold text-amber-600">
-                        ★ {review.rating}/5 · Thanks for reviewing
+                        ★ {review.rating}/5. Thanks for reviewing
                       </span>
                     ) : (
                       <button
@@ -313,7 +313,7 @@ const Orders = ({ onOpenAuth, onOpenCart }) => {
         order={reviewOrder}
         open={Boolean(reviewOrder)}
         onClose={() => setReviewOrder(null)}
-        onSubmitted={() => setNotice({ text: 'Review submitted — thanks for helping other students.' })}
+        onSubmitted={() => setNotice({ text: 'Review submitted. Thanks for helping other students.' })}
       />
     </main>
   );

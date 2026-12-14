@@ -6,7 +6,7 @@ describe('prepTimeLabel', () => {
   });
 
   it('gives a delivery window', () => {
-    expect(prepTimeLabel(30, 'delivery')).toBe('Arrives in ~30–40 min');
+    expect(prepTimeLabel(30, 'delivery')).toBe('Arrives in ~30-40 min');
   });
 
   it('falls back to the vendor confirming', () => {
