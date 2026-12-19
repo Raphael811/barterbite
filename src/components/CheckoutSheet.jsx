@@ -115,6 +115,10 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
     setPromoError(null);
   };
 
+  const pickupOptions = shop?.pickupPoints ?? [];
+  const hasPickup = pickupOptions.length > 0;
+  const hasDelivery = Number(shop?.deliveryFee) > 0;
+
   const validate = () => {
     if (shopLoading) return 'Still loading shop details. Try again in a moment.';
     if (shopError || !shop) return shopError ?? 'This shop is no longer available.';
@@ -123,7 +127,10 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
     if (!phone.trim() || phone.replace(/\D/g, '').length < 10) {
       return 'Enter a phone number for delivery updates (kept private).';
     }
-    if (fulfilment === 'pickup' && !pickupPoint) return 'Choose a pickup point.';
+    if (fulfilment === 'pickup') {
+      if (!hasPickup) return 'This shop has no pickup points listed yet. Choose delivery or check back soon.';
+      if (!pickupPoint) return 'Choose a pickup point.';
+    }
     if (fulfilment === 'delivery' && address.trim().length < 5) return 'Add the delivery address (hostel, room, landmark).';
     if (!email.trim()) return 'Enter an email for the payment receipt.';
     if (!isPaystackConfigured && !isTestPaymentMode) return 'Card payments are not set up yet. Try again later.';
@@ -389,26 +396,38 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
                 <legend className="mb-2 text-sm font-semibold text-gray-800">How do you want it?</legend>
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    { id: 'pickup', label: 'Pickup', hint: 'Collect on campus' },
-                    { id: 'delivery', label: 'Delivery', hint: Number(shop?.deliveryFee) > 0 ? naira(shop.deliveryFee) : 'Not offered' },
-                  ].map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      disabled={option.id === 'delivery' && !(Number(shop?.deliveryFee) > 0)}
-                      onClick={() => setFulfilment(option.id)}
-                      className={`rounded-xl border p-3 text-left text-sm disabled:opacity-40 ${
-                        fulfilment === option.id ? 'border-brand-500 bg-brand-50' : 'border-gray-200'
-                      }`}
-                    >
-                      <span className="block font-semibold text-gray-900">{option.label}</span>
-                      <span className="text-xs text-gray-500">{option.hint}</span>
-                    </button>
-                  ))}
+                    {
+                      id: 'pickup',
+                      label: 'Pickup',
+                      hint: hasPickup ? 'Collect on campus' : 'No pickup points yet',
+                    },
+                    {
+                      id: 'delivery',
+                      label: 'Delivery',
+                      hint: hasDelivery ? naira(shop.deliveryFee) : 'Not offered',
+                    },
+                  ].map((option) => {
+                    const unavailable =
+                      (option.id === 'pickup' && !hasPickup) || (option.id === 'delivery' && !hasDelivery);
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        disabled={unavailable}
+                        onClick={() => setFulfilment(option.id)}
+                        className={`rounded-xl border p-3 text-left text-sm disabled:opacity-40 ${
+                          fulfilment === option.id ? 'border-brand-500 bg-brand-50' : 'border-gray-200'
+                        }`}
+                      >
+                        <span className="block font-semibold text-gray-900">{option.label}</span>
+                        <span className="text-xs text-gray-500">{option.hint}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </fieldset>
 
-              {fulfilment === 'pickup' ? (
+              {fulfilment === 'pickup' && hasPickup ? (
                 <div>
                   <label htmlFor="pickup-point" className="mb-1 block text-sm font-medium text-gray-700">
                     Pickup point
@@ -419,13 +438,17 @@ const CheckoutSheet = ({ open, onClose, onViewOrders }) => {
                     onChange={(event) => setPickupPoint(event.target.value)}
                     className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
                   >
-                    {(shop?.pickupPoints ?? []).map((point) => (
+                    {pickupOptions.map((point) => (
                       <option key={point} value={point}>
                         {point}
                       </option>
                     ))}
                   </select>
                 </div>
+              ) : fulfilment === 'pickup' ? (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  This shop has not added pickup points yet. Check back soon or choose delivery.
+                </p>
               ) : (
                 <div>
                   <label htmlFor="delivery-address" className="mb-1 block text-sm font-medium text-gray-700">

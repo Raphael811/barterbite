@@ -240,7 +240,7 @@ const Shop = ({ onOpenAuth }) => {
             <span className="rounded-full bg-gray-50 px-2.5 py-1 ring-1 ring-gray-200">
               ⏱ {prepTimeLabel(shop.prepTime)}
             </span>
-            {(shop.pickupPoints ?? []).slice(0, 3).map((point) => (
+            {(shop.pickupPoints ?? []).map((point) => (
               <span key={point} className="rounded-full bg-gray-50 px-2.5 py-1 ring-1 ring-gray-200">
                 📌 {point}
               </span>

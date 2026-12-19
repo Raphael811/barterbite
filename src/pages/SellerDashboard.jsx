@@ -4,9 +4,9 @@ import EmptyState from '../components/EmptyState';
 import BoostPanel from '../components/BoostPanel';
 import ErrorBanner from '../components/ErrorBanner';
 import OrderChat from '../components/OrderChat';
+import PickupPointPicker from '../components/PickupPointPicker';
 import { useCampus } from '../contexts/CampusContext';
 import { productCategories } from '../data/categories';
-import { campusSpots } from '../data/universities';
 import { useAuth } from '../hooks/useAuth';
 import { useOrders, useSellerOrders } from '../hooks/useOrders';
 import { useProducts } from '../hooks/useProducts';
@@ -21,26 +21,6 @@ import { uploadImage } from '../utils/uploadImage';
 
 const naira = (value) => `₦${Number(value || 0).toLocaleString()}`;
 
-const ToggleChips = ({ options, selected, onToggle }) => (
-  <div className="flex flex-wrap gap-2">
-    {options.map((option) => {
-      const active = selected.includes(option);
-      return (
-        <button
-          key={option}
-          type="button"
-          onClick={() => onToggle(option)}
-          className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${
-            active ? 'bg-brand-500 text-white ring-brand-500' : 'bg-white text-gray-600 ring-gray-200'
-          }`}
-        >
-          {option}
-        </button>
-      );
-    })}
-  </div>
-);
-
 const ShopSetup = ({ user, onCreate, defaultUniversityId, actionError, onDismissError }) => {
   const { universities } = useCampus();
   const [form, setForm] = useState({
@@ -49,17 +29,12 @@ const ShopSetup = ({ user, onCreate, defaultUniversityId, actionError, onDismiss
     deliveryFee: '',
     universityId: defaultUniversityId || '',
   });
-  const [pickups, setPickups] = useState(['Main Gate']);
+  const [pickups, setPickups] = useState([]);
   const [imageFile, setImageFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
   const update = (patch) => setForm((current) => ({ ...current, ...patch }));
-
-  const togglePickup = (point) =>
-    setPickups((current) =>
-      current.includes(point) ? current.filter((entry) => entry !== point) : [...current, point]
-    );
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -167,10 +142,7 @@ const ShopSetup = ({ user, onCreate, defaultUniversityId, actionError, onDismiss
         </div>
       </div>
 
-      <div>
-        <span className="mb-2 block text-sm font-medium text-gray-700">Pickup points on campus</span>
-        <ToggleChips options={campusSpots} selected={pickups} onToggle={togglePickup} />
-      </div>
+      <PickupPointPicker value={pickups} onChange={setPickups} />
 
       <div>
         <label htmlFor="shop-image" className="mb-1 block text-sm font-medium text-gray-700">
@@ -517,29 +489,40 @@ const ShopSettings = ({ shop, onSave }) => {
   const [pickups, setPickups] = useState(shop.pickupPoints ?? []);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
-
-  const togglePickup = (point) =>
-    setPickups((current) =>
-      current.includes(point) ? current.filter((entry) => entry !== point) : [...current, point]
-    );
+  const [error, setError] = useState(null);
 
   const handleSave = async (event) => {
     event.preventDefault();
+    if (pickups.length === 0) {
+      setSaved(false);
+      setError('Add at least one pickup point so buyers know where to collect.');
+      return;
+    }
+
     const code = normalizePromoCode(promoCode);
     setBusy(true);
-    await onSave({
-      deliveryFee: Number(fee) || 0,
-      prepTime: Math.max(0, Math.round(Number(prep) || 0)),
-      promoCode: code || null,
-      promoPercent: code ? Math.min(100, Math.max(0, Number(promoPercent) || 0)) : 0,
-      pickupPoints: pickups,
-    });
-    setBusy(false);
-    setSaved(true);
+    setError(null);
+    try {
+      await onSave({
+        deliveryFee: Number(fee) || 0,
+        prepTime: Math.max(0, Math.round(Number(prep) || 0)),
+        promoCode: code || null,
+        promoPercent: code ? Math.min(100, Math.max(0, Number(promoPercent) || 0)) : 0,
+        pickupPoints: pickups,
+      });
+      setSaved(true);
+    } catch (saveError) {
+      setSaved(false);
+      setError(saveError.message ?? 'Could not save settings.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <form onSubmit={handleSave} className="space-y-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-card">
+      {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
+
       {saved && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
           Saved.
@@ -613,10 +596,7 @@ const ShopSettings = ({ shop, onSave }) => {
         </div>
       </div>
 
-      <div>
-        <span className="mb-2 block text-sm font-medium text-gray-700">Pickup points</span>
-        <ToggleChips options={campusSpots} selected={pickups} onToggle={togglePickup} />
-      </div>
+      <PickupPointPicker value={pickups} onChange={setPickups} />
 
       <button
         type="submit"

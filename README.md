@@ -20,6 +20,7 @@ to Firestore, so it works even before the security rules are deployed.
 - Recent searches remembered on the device, plus an "Open now" vendor filter
 - Shareable shop links (`/shop/:shopId`) and product links (`?product=:id`)
 - Vendor storefront pages with catalogue, pickup points, delivery fee and prep-time estimate
+- Sellers add their own pickup points and landmarks (up to 8) alongside campus suggestions; the shop page shows every point and checkout only offers pickup when points exist
 - Product detail sheet with quantity selection before adding to the cart
 - Portion options (Small/Medium/Large) with their own prices; separate cards for
   proteins like chicken and turkey, so buyers build the plate they want
@@ -132,7 +133,7 @@ the only writer of `boostUntil` (see the roadmap).
 | `ownerName` | string | display name |
 | `name`, `description` | string | shop identity |
 | `universityId`, `universityName` | string | from `src/data/universities.js` |
-| `pickupPoints` | string[] | campus landmarks for pickup orders |
+| `pickupPoints` | string[] | seller-added pickup spots, campus suggestions or custom locations (at least 1) |
 | `deliveryFee` | number | Naira, `0` means pickup only |
 | `prepTime` | number | minutes the vendor needs to get an order ready |
 | `promoCode` | string \| null | optional code buyers enter at checkout |
